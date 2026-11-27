@@ -410,7 +410,7 @@ export function renderReferenceProperty(host, options) {
     const actions = element('div', 'hp-ref-actions');
     function contact(label, action, handler) {
         const a = element('a', 'hp-ref-cta', label), url = new URL(options.links?.whatsapp || 'https://wa.me/5521990135757');
-        url.searchParams.set('text', `${action === 'visita' ? 'Olá, quero agendar uma visita ao imóvel' : 'Olá, quero receber informações sobre o imóvel'} ${item.code || item.title}. [HP|IMOVEL|${item.code || item.id}|${action.toUpperCase()}]`);
+        url.searchParams.set('text', `${action === 'visita' ? 'Olá, quero agendar uma visita ao imóvel' : 'Olá, quero receber informações sobre o imóvel'} ${item.title || item.code}.`);
         a.href = url.href;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';

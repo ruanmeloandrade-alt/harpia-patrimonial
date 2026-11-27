@@ -1,6 +1,6 @@
 /* Existing public catalog transport. No write, account, permission or schema change. */
-import { mountLandingChrome } from './landing-chrome-20261016.js?v=20261016.2';
-import { normalizeReferenceProperty, renderReferenceProperty } from './propertyReference.js?v=20261016.1';
+import { mountLandingChrome } from './landing-chrome-20261016.js?v=20261127';
+import { normalizeReferenceProperty, renderReferenceProperty } from './propertyReference.js?v=20261127';
 const endpoint = 'https://desxomqvtjaymwwxivwq.supabase.co';
 const publicKey = 'sb_publishable_wWUVxjkMDMXLOrzE0y3Y_w_k9jXf88B';
 const key = value => String(value || '').trim().toLocaleLowerCase('pt-BR');
