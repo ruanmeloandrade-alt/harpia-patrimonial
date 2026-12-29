@@ -3,10 +3,12 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund --include=dev
 COPY . .
+RUN npm install --prefix /lab --no-audit --no-fund --ignore-scripts --no-package-lock @electric-sql/pglite@0.3.16
+RUN NODE_PATH=/lab/node_modules node scripts/test-notification-recipients.cjs supabase/migrations/20261229104110_harpia_notification_recipients.sql supabase/rollback/20261229104110_harpia_notification_recipients.sql
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
-RUN npm run typecheck && node scripts/test-whatsapp-transport.mjs && node scripts/test-whatsapp-history.cjs && node scripts/test-edge-flow.cjs
-RUN npm run build && npm prune --omit=dev --no-audit --no-fund
+RUN npm run typecheck && node --test scripts/*.test.mjs && node scripts/test-whatsapp-transport.mjs && node scripts/test-whatsapp-history.cjs && node scripts/test-edge-flow.cjs
+RUN npm run build && node scripts/test-crm-http.mjs && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-bookworm-slim
 WORKDIR /app

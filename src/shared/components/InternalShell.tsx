@@ -81,7 +81,7 @@ export function InternalShell({ children }: PropsWithChildren) {
     <ActivityNoticePopup key={auth.user?.id}/>{children}</div>
     <Dock key={path} path={path} modules={modules} collapsible={collapsible} />
     {auth.user && (auth.hasPermission(P.CALENDAR_VIEW) || auth.hasPermission(P.CALENDAR_MANAGE)) && <CalendarNoticePopup key={auth.user.id} userId={auth.user.id}/>}
-    <NotificationCenter />
+    <NotificationCenter key={auth.user?.id} />
   </div>;
 }
 function Dock({path,collapsible,modules}:{path:string;collapsible:boolean;modules:{label:string;to:string;icon:typeof Bot;allowed:boolean}[]}) {

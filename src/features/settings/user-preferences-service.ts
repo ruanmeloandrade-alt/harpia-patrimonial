@@ -38,36 +38,37 @@ export function applyUserAppearance(preferences: Pick<UserPreferences, 'theme' |
   root.dataset.compact = preferences.compact_mode ? 'true' : 'false';
 }
 
+const preferenceFields = 'theme,compact_mode,popup_notifications,sound_notifications,browser_notifications,notify_new_lead,notify_new_message,notify_task_due,notify_automation_failure,notify_integration_failure';
+
 export async function getUserPreferences(userId: string): Promise<UserPreferences> {
   const supabase = requireSupabase() as any;
   const { data, error } = await supabase
     .from('user_preferences')
-    .select('theme,compact_mode,popup_notifications,sound_notifications,browser_notifications,notify_new_lead,notify_new_message,notify_task_due,notify_automation_failure,notify_integration_failure')
+    .select(preferenceFields)
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
 
-  if (!data) {
-    const row = { user_id: userId, ...DEFAULT_USER_PREFERENCES };
-    const { error: insertError } = await supabase.from('user_preferences').insert(row);
-    if (insertError) throw insertError;
-    return { ...DEFAULT_USER_PREFERENCES };
-  }
-
+  // Vários componentes abrem juntos no primeiro acesso. A leitura nunca deve criar linhas concorrentes.
+  if (!data) return { ...DEFAULT_USER_PREFERENCES };
   return { ...DEFAULT_USER_PREFERENCES, ...(data as Partial<UserPreferences>) };
 }
 
 export async function updateUserPreferences(userId: string, patch: Partial<UserPreferences>): Promise<UserPreferences> {
   const supabase = requireSupabase() as any;
-  const current = await getUserPreferences(userId);
-  const next = { ...current, ...patch };
-  const { error } = await supabase
+  const changed = Object.fromEntries(Object.entries(patch)
+    .filter(([field, value]) => Object.hasOwn(DEFAULT_USER_PREFERENCES, field) && value !== undefined));
+  const { data, error } = await supabase
     .from('user_preferences')
-    .upsert({ user_id: userId, ...next, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-  if (error) throw error;
+    .upsert({ user_id: userId, ...changed, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id', defaultToNull: false })
+    .select(preferenceFields)
+    .single();
+  if (error || !data) throw error || new Error('Não foi possível confirmar as preferências.');
+  const next: UserPreferences = { ...DEFAULT_USER_PREFERENCES, ...data };
   applyUserAppearance(next);
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('harpia:user-preferences-updated', { detail: next }));
+    window.dispatchEvent(new CustomEvent('harpia:user-preferences-updated', { detail: { ...next, user_id: userId } }));
   }
   return next;
 }

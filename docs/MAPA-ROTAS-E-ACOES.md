@@ -282,34 +282,34 @@ Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 107 controle
 | Concluir | LeadCalendarTasks.tsx:44 | Conferir |
 | Funil · Etapa | LeadWhatsappOrigin.tsx:48 | Conferir |
 | Tentar carregar funis novamente | LeadWhatsappOrigin.tsx:54 | Conferir |
-| Gravar áudio para enviar | SlimInboxVoiceControls.tsx:60 | Conferir |
+| Gravar áudio para enviar | SlimInboxVoiceControls.tsx:60 | InboxWorkspaceCore.tsx:1099 |
 | Ditado: transformar fala em texto sem enviar áudio | SlimInboxVoiceControls.tsx:61 | Conferir |
-| Descartar gravação | SlimInboxVoiceControls.tsx:66 | Conferir |
-| Enviar áudio | SlimInboxVoiceControls.tsx:66 | Conferir |
+| Descartar gravação | SlimInboxVoiceControls.tsx:66 | InboxWorkspaceCore.tsx:1029 |
+| Enviar áudio | SlimInboxVoiceControls.tsx:66 | InboxWorkspaceCore.tsx:1099 |
 | Fechar | SlimInboxVoiceControls.tsx:69 | Conferir |
 | Adicionar venda | ProfileSales.tsx:20 | Conferir |
 | Vincular | Lead360Section.tsx:203 | Conferir |
 | Configurações | LeadProfilePanel.tsx:371 | Conferir |
 | Adicionar campo | LeadProfilePanel.tsx:875 | Conferir |
 | Salvar arquivos deste lead | LeadProfilePanel.tsx:937 | Conferir |
-| Ações em massa | InboxPage.legacy.tsx:1413 | Conferir |
-| Ações do inbox | InboxPage.legacy.tsx:1414 | Conferir |
+| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:663 |
+| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:667 |
 | Tentar novamente | InboxPage.legacy.tsx:1542 | Conferir |
-| Todos | InboxPage.legacy.tsx:1748 | Conferir |
-| Todas as etiquetas | InboxPage.legacy.tsx:1793 | Conferir |
+| Todos | InboxPage.legacy.tsx:1748 | InboxWorkspaceCore.tsx:699 |
+| Todas as etiquetas | InboxPage.legacy.tsx:1793 | InboxWorkspaceCore.tsx:702 |
 | Voltar | InboxPage.legacy.tsx:2921 | FunnelHeader.tsx:95 |
-| Abrir conversa no WhatsApp Web/Desktop | InboxPage.legacy.tsx:2965 | Conferir |
+| Abrir conversa no WhatsApp Web/Desktop | InboxPage.legacy.tsx:2965 | InboxWorkspaceCore.tsx:959 |
 | Marcar resolvido | InboxPage.legacy.tsx:2984 | Conferir |
-| Fechar busca | InboxPage.legacy.tsx:3035 | Conferir |
+| Fechar busca | InboxPage.legacy.tsx:3035 | InboxWorkspaceCore.tsx:974 |
 | Excluir lead | InboxPage.legacy.tsx:3407 | Conferir |
-| Reagir | InboxPage.legacy.tsx:3579 | Conferir |
+| Reagir | InboxPage.legacy.tsx:3579 | WhatsAppHistory.tsx:98 |
 | Mais opções | InboxPage.legacy.tsx:3642 | Conferir |
 | Excluir para mim | InboxPage.legacy.tsx:3664 | Conferir |
 | Excluir para todos | InboxPage.legacy.tsx:3675 | Conferir |
-| Remover reação | InboxPage.legacy.tsx:3771 | Conferir |
+| Remover reação | InboxPage.legacy.tsx:3771 | WhatsAppHistory.tsx:103 |
 | Mídia indisponível · Tentar novamente | InboxPage.legacy.tsx:3947 | Conferir |
 | Baixar imagem | InboxPage.legacy.tsx:3988 | Conferir |
-| Etiquetas do chat | InboxPage.legacy.tsx:4390 | Conferir |
+| Etiquetas do chat | InboxPage.legacy.tsx:4390 | InboxWorkspaceCore.tsx:689 |
 | Falha ao carregar. Tentar novamente | InboxPage.legacy.tsx:4403 | Conferir |
 | Parar SalesBot | InboxLeadRouteEnhancements.legacy.tsx:282 | Conferir |
 | Enviar Agente IA para este lead | InboxLeadRouteEnhancements.legacy.tsx:287 | Conferir |
@@ -507,11 +507,11 @@ Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 50 controles 
 |---|---|---|
 | Funil · Etapa | LeadWhatsappOrigin.tsx:48 | Conferir |
 | Tentar carregar funis novamente | LeadWhatsappOrigin.tsx:54 | Conferir |
-| Gravar áudio para enviar | SlimInboxVoiceControls.tsx:60 | Conferir |
+| Gravar áudio para enviar | SlimInboxVoiceControls.tsx:60 | InboxWorkspaceCore.tsx:1099 |
 | Ditado: transformar fala em texto sem enviar áudio | SlimInboxVoiceControls.tsx:61 | Conferir |
 | Cancelar | SlimInboxVoiceControls.tsx:64 | CreateGroup.tsx:55 |
-| Descartar gravação | SlimInboxVoiceControls.tsx:66 | InboxWorkspaceCore.tsx:1016 |
-| Enviar áudio | SlimInboxVoiceControls.tsx:66 | Conferir |
+| Descartar gravação | SlimInboxVoiceControls.tsx:66 | InboxWorkspaceCore.tsx:1029 |
+| Enviar áudio | SlimInboxVoiceControls.tsx:66 | InboxWorkspaceCore.tsx:1099 |
 | Fechar | SlimInboxVoiceControls.tsx:69 | InboxMedia.tsx:284 |
 | Tarefas do cliente | LeadCalendarTasks.tsx:39 | Conferir |
 | Concluir | LeadCalendarTasks.tsx:44 | Conferir |
@@ -520,22 +520,30 @@ Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 50 controles 
 | Configurações | LeadProfilePanel.tsx:371 | Conferir |
 | Adicionar campo | LeadProfilePanel.tsx:875 | Conferir |
 | Salvar arquivos deste lead | LeadProfilePanel.tsx:937 | Conferir |
-| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:659 |
-| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:660 |
+| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:663 |
+| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:667 |
 | Tentar novamente | InboxPage.legacy.tsx:1542 | Conferir |
-| Todos | InboxPage.legacy.tsx:1748 | Conferir |
-| Todas as etiquetas | InboxPage.legacy.tsx:1793 | Conferir |
+| Todos | InboxPage.legacy.tsx:1748 | InboxWorkspaceCore.tsx:699 |
+| Todas as etiquetas | InboxPage.legacy.tsx:1793 | InboxWorkspaceCore.tsx:702 |
 | Voltar | InboxPage.legacy.tsx:2921 | Conferir |
-| Abrir conversa no WhatsApp Web/Desktop | InboxPage.legacy.tsx:2965 | Conferir |
+| Abrir conversa no WhatsApp Web/Desktop | InboxPage.legacy.tsx:2965 | InboxWorkspaceCore.tsx:959 |
 | Marcar resolvido | InboxPage.legacy.tsx:2984 | Conferir |
-| Fechar busca | InboxPage.legacy.tsx:3035 | InboxWorkspaceCore.tsx:967 |
+| Fechar busca | InboxPage.legacy.tsx:3035 | InboxWorkspaceCore.tsx:974 |
 | Excluir lead | InboxPage.legacy.tsx:3407 | Conferir |
-| Reagir | InboxPage.legacy.tsx:3579 | Conferir |
+| Reagir | InboxPage.legacy.tsx:3579 | WhatsAppHistory.tsx:98 |
 | Mais opções | InboxPage.legacy.tsx:3642 | Conferir |
 | Excluir para mim | InboxPage.legacy.tsx:3664 | Conferir |
 | Excluir para todos | InboxPage.legacy.tsx:3675 | Conferir |
-| Remover reação | InboxPage.legacy.tsx:3771 | Conferir |
+| Remover reação | InboxPage.legacy.tsx:3771 | WhatsAppHistory.tsx:103 |
 | Mídia indisponível · Tentar novamente | InboxPage.legacy.tsx:3947 | Conferir |
 | Baixar imagem | InboxPage.legacy.tsx:3988 | InboxMedia.tsx:266 |
-| Etiquetas do chat | InboxPage.legacy.tsx:4390 | Conferir |
+| Etiquetas do chat | InboxPage.legacy.tsx:4390 | InboxWorkspaceCore.tsx:689 |
 | Falha ao carregar. Tentar novamente | InboxPage.legacy.tsx:4403 | Conferir |
+
+## Conferência complementar do Inbox
+
+A publicação do conector 71d35dc e a do CRM d1606d4 acrescentam o histórico de grupos, reações na conversa e o bloco de reação do Salesbot. A função de transporte passou à versão 12 e o executor do bot à versão 11. A migração 20261229103217 acrescentou três tabelas com leitura limitada por perfil. O banco de ensaio tem somente dados fictícios. Abrir Grupos não inicia o canal.
+
+A listagem guarda texto, legenda, autoria e tipo do anexo recebido nos eventos do conector. O arquivo binário dos grupos fica no WhatsApp. A entrega pelo provedor e o alcance da sincronização histórica dependem de um pareamento posterior. Não há confirmação de eventos de reprodução de mídia pelo aparelho do cliente.
+
+A verificação de rotas HTTP cobre o carregamento da aplicação e as respostas de autorização sem sessão. A comparação autenticada em produção permanece pendente. A conferência da função de cada botão exige uma sessão válida da equipe.

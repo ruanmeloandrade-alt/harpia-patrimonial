@@ -11,6 +11,12 @@ scripts/*
 !scripts/test-whatsapp-transport.mjs
 !scripts/test-whatsapp-history.cjs
 !scripts/test-edge-flow.cjs
+!scripts/test-notification-recipients.cjs
+!supabase/migrations/20261229104110_harpia_notification_recipients.sql
+!supabase/rollback/20261229104110_harpia_notification_recipients.sql
+!scripts/*.test.mjs
+!scripts/test-crm-http.mjs
+!supabase/functions/automation-event-worker/index.ts
 !supabase/functions/_shared/salesbot-flow.ts
 !supabase/functions/_shared/salesbot-steps.ts
 !supabase/functions/f05-runtime-worker/index.ts

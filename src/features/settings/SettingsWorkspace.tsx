@@ -250,20 +250,23 @@ export function SettingsWorkspace({ initialTab = 'preferences' }: SettingsWorksp
 
   async function submitNotifications(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const node = event.currentTarget;
+    const form = new FormData(node);
     try {
       setSaving(true);
       setError(null);
       setNotice(null);
 
-      let browserNotifications = bool(form, 'browser_notifications');
-      if (browserNotifications && typeof Notification === 'undefined') {
-        browserNotifications = false;
-      } else if (browserNotifications && Notification.permission !== 'granted') {
-        const permission = await Notification.requestPermission();
-        browserNotifications = permission === 'granted';
+      const requested = bool(form, 'browser_notifications');
+      let browserNotifications = false;
+      if (requested && typeof Notification !== 'undefined') {
+        try {
+          browserNotifications = Notification.permission === 'granted' ||
+            (Notification.permission === 'default' && await Notification.requestPermission() === 'granted');
+        } catch { browserNotifications = false; }
       }
-
+      const browserToggle = node.elements.namedItem('browser_notifications');
+      if (browserToggle instanceof HTMLInputElement) browserToggle.checked = browserNotifications;
       await savePersonalPatch({
         popup_notifications: bool(form, 'popup_notifications'),
         sound_notifications: bool(form, 'sound_notifications'),
@@ -272,7 +275,9 @@ export function SettingsWorkspace({ initialTab = 'preferences' }: SettingsWorksp
         notify_new_message: bool(form, 'notify_new_message'),
         notify_automation_failure: bool(form, 'notify_automation_failure'),
         notify_integration_failure: bool(form, 'notify_integration_failure'),
-      }, 'Notificações desta conta atualizadas.');
+      }, requested && !browserNotifications
+        ? 'Preferências salvas. Os avisos do navegador continuam desativados. Confira as permissões do site.'
+        : 'Notificações desta conta atualizadas.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar as notificações.');
     } finally {

@@ -43,44 +43,60 @@ export function NotificationCenter() {
     if (!userId) return;
     let mounted = true;
 
-    void Promise.all([getUserPreferences(userId), listUnreadNotifications(userId)])
-      .then(([preferences, notifications]) => {
-        if (!mounted) return;
-        preferencesRef.current = preferences;
-        setItems(notifications);
-      })
-      .catch(() => undefined);
+    let changed = false;
+    const arrived = new Set<string>();
+    const timers = new Set<number>();
+    void getUserPreferences(userId).then(preferences => {
+      if (mounted && !changed) preferencesRef.current = preferences;
+    }).catch(() => undefined);
+    void listUnreadNotifications(userId).then(notifications => {
+      if (!mounted) return;
+      const previous = notifications.filter(n => n.user_id === userId && !arrived.has(n.id));
+      setItems(current => [...current, ...previous].slice(0,20));
+    }).catch(() => undefined);
 
     const preferenceListener = (event: Event) => {
-      const next = (event as CustomEvent<UserPreferences>).detail;
-      if (next) preferencesRef.current = next;
+      const next = (event as CustomEvent<UserPreferences & { user_id:string }>).detail;
+      if (next?.user_id === userId) {
+        changed = true;
+        preferencesRef.current = next;
+        if (!next.popup_notifications) setToasts([]);
+      }
     };
     window.addEventListener('harpia:user-preferences-updated', preferenceListener);
 
     const unsubscribe = subscribeUserNotifications(userId, (notification) => {
+      if (!mounted || notification.user_id !== userId || notification.read_at || arrived.has(notification.id)) return;
+      arrived.add(notification.id);
+      if (arrived.size > 250) arrived.delete(arrived.values().next().value!);
       const preferences = preferencesRef.current;
-      setItems((current) => [notification, ...current].slice(0, 20));
+      setItems((current) => [notification, ...current.filter(n => n.id !== notification.id)].slice(0, 20));
 
-      if (preferences?.popup_notifications !== false) {
+      if (preferences?.popup_notifications) {
         setToasts((current) => [notification, ...current].slice(0, 4));
-        window.setTimeout(() => {
+        const timer = window.setTimeout(() => {
+          timers.delete(timer);
           setToasts((current) => current.filter((item) => item.id !== notification.id));
         }, 7000);
+        timers.add(timer);
       }
 
-      if (preferences?.sound_notifications !== false) playNotificationSound();
+      if (preferences?.sound_notifications) playNotificationSound();
 
       if (
         preferences?.browser_notifications
         && typeof Notification !== 'undefined'
         && Notification.permission === 'granted'
       ) {
-        new Notification(notification.title, { body: notification.body });
+        try {
+          new Notification(notification.title, { body: notification.body });
+        } catch { /* O navegador pode exigir um serviço em segundo plano. O sino continua disponível. */ }
       }
     });
 
     return () => {
       mounted = false;
+      timers.forEach(timer => window.clearTimeout(timer));
       window.removeEventListener('harpia:user-preferences-updated', preferenceListener);
       unsubscribe();
     };
