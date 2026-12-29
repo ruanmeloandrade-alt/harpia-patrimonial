@@ -116,7 +116,7 @@ export function normalizeReferenceProperty(value, extraImages = [], videoConfig)
         const m = record(value);
         if (m.type && m.type !== 'image' && m.type !== 'video')
             continue;
-        add(m.type === 'video' ? 'video' : 'image', m.url, string(m.alt) || string(m.label), m.isMain === true || m.main === true);
+        add(m.type === 'video' ? 'video' : 'image', m.url, string(m.alt) || string(m.label), m.isCover === true || m.isMain === true || m.main === true);
     }
     for (const url of extraImages)
         add('image', url, '');

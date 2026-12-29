@@ -1,26 +1,18 @@
 /* Existing public catalog transport. No write, account, permission or schema change. */
 import { mountLandingChrome } from './landing-chrome-20261016.js?v=20261127';
-import { normalizeReferenceProperty, renderReferenceProperty } from './propertyReference.js?v=20261127';
+import { normalizeReferenceProperty, renderReferenceProperty } from './propertyReference.js?v=20261229.2';
 const endpoint = 'https://desxomqvtjaymwwxivwq.supabase.co';
 const publicKey = 'sb_publishable_wWUVxjkMDMXLOrzE0y3Y_w_k9jXf88B';
 const key = value => String(value || '').trim().toLocaleLowerCase('pt-BR');
 let cleanup = null;
 async function loadRecords() {
-  const legacy = Array.isArray(window.HARPIA_EXISTING_PROPERTIES) ? window.HARPIA_EXISTING_PROPERTIES : [];
-  try {
     const response = await fetch(endpoint + '/rest/v1/catalog_items?select=*&status=eq.published&deleted_at=is.null&item_type=eq.property&order=updated_at.desc', {
       headers: { apikey: publicKey, Authorization: 'Bearer ' + publicKey }, cache: 'no-store', signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw new Error('Catálogo HTTP ' + response.status);
     const result = await response.json();
     if (!Array.isArray(result)) throw new Error('Resposta inválida do catálogo');
-    const known = new Set(result.flatMap(item => [key(item.code), key(item.id)]).filter(Boolean));
-    return [...result.map(item => ({ record: item, legacy: false })), ...legacy.filter(item => !known.has(key(item.code)) && !known.has(key(item.id))).map(item => ({ record: item, legacy: true }))];
-  } catch (error) {
-    console.warn('Catálogo online indisponível; mantendo os imóveis anteriormente publicados.', error);
-    if (!legacy.length) throw error;
-    return legacy.map(item => ({ record: item, legacy: true }));
-  }
+    return result;
 }
 async function loadCompanyLinks() {
   // Reuse existing destinations from the homepage; never invent social handles.
@@ -49,9 +41,14 @@ async function start() {
   if (!code && tail) { try { code = decodeURIComponent(tail); } catch { showMessage('Endereço de imóvel inválido.'); return; } }
   if (!code.trim()) { showMessage('Selecione um imóvel no catálogo para visualizar seus detalhes.'); return; }
   const [rows, links] = await Promise.all([loadRecords(), loadCompanyLinks()]);
-  const manifest = window.HARPIA_EXISTING_MEDIA || {}, videos = window.HARPIA_PROPERTY_VIDEO_URLS || {};
-  const items = rows.map(({ record, legacy }) => normalizeReferenceProperty(record, legacy ? manifest[record.code] || [] : [], legacy ? videos[record.code] : undefined));
-  const item = items.find(v => [v.id, v.code, v.slug].some(value => key(value) === key(code)));
+  const items = rows.map(record => normalizeReferenceProperty(record, []));
+  const aliases = new Map([
+    ['harpia-botafogo-easy-95m2','BOT-EASY-95'],
+    ['harpia-botafogo-easy-147m2','BOT-EASY-147'],
+    ['harpia-barra-orygem-acqua-home-venice-151m2','BAR-ORYGEM-151']
+  ]);
+  const target = key(aliases.get(key(code)) || code);
+  const item = items.find(v => [v.id, v.code, v.slug].some(value => key(value) === target));
   if (!item) { showMessage('Imóvel não encontrado ou não publicado.'); return; }
   const related = items.filter(v => v.id !== item.id).sort((a, b) => Number(b.location === item.location) - Number(a.location === item.location));
   cleanup?.();
