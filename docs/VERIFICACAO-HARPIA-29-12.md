@@ -36,3 +36,23 @@ O repositório contém o mesmo SQL do ensaio com o identificador atribuído pelo
 O CRM anterior à correção dos avisos é d1606d4, publicação f6e581b4-7237-4e39-b5ac-472d23119f1e. Antes dos grupos e reações, o CRM era 03350b5, publicação 68d761b3-1f20-4727-89d5-261884722200. O conector anterior era 32c7e8c, publicação 3977fb32-4662-402a-9233-83db4b07d243. Essa implementação antiga tentava retomar sessões ao iniciar. Não a reiniciar sem antes controlar a retomada e verificar as filas.
 
 A [definição anterior da função de avisos](../supabase/rollback/20261229104337_harpia_notification_recipients.sql) foi conferida antes da alteração e restaurada no ensaio. Para uma reversão anterior aos grupos, usar a função de transporte v11 e o executor v10, sem excluir tabelas de mensagens ou alterar as configurações de autenticação. Conferir filas e sessões antes de reativar qualquer processamento.
+
+## Complemento da conferência de acesso em nuvem
+
+🟠 **Parcial.** Os dois serviços continuavam com implantação bem-sucedida e reversão disponível na consulta de 29/12. Nenhuma alteração de conta ou senha foi executada.
+
+O navegador em nuvem bloqueou a abertura de `/auth` antes de iniciar uma solicitação de login. A mensagem de origem foi “A saved permission or managed policy denies access.” O controle de acesso à origem precisa permitir o domínio exato `harpia-crm-production.up.railway.app`. O resultado não permite avaliar a senha ou a disponibilidade externa do formulário.
+
+A conferência administrativa no projeto identificou um perfil interno ativo correspondente ao endereço autorizado, com e-mail confirmado, entrada anterior e permissões dos módulos. A base tinha três clientes ativos, nenhum vínculo desses clientes a grupos e nenhuma concessão direta. O gatilho de criação de perfil estava habilitado e classificava a nova conta como cliente.
+
+### Testes controlados do código e limites
+
+Foram lidos os sete arquivos da revisão publicada que implementam os formulários, o provedor de autenticação, as regras de perfil e as rotas. Um ensaio temporário em memória executou os manipuladores dos formulários e os controles de navegação com respostas sintéticas do provedor, sem tráfego externo. As 18 verificações passaram.
+
+| Grupo | Cenários com resultado esperado |
+|---|---|
+| Equipe e visitante | 6 · Redirecionamento de visitante, recusa de entrada, retorno à rota de origem, restrição de módulo, separação da área do cliente e saída local |
+| Cadastro | 7 · Três entradas inválidas, duplicidade, falha do provedor, confirmação pendente e criação com sessão |
+| Separação de perfis | 5 · Restrições de cliente, reentrada, inatividade, resposta de perfil recebida fora de ordem e encerramento da sessão |
+
+**NÃO VERIFICADO em produção** — login com a conta autorizada, criação pelo formulário comum, confirmação de e-mail, reentrada, restrições efetivas na área administrativa e capturas das telas autenticadas. A comparação integral com a referência e os testes com o provedor de WhatsApp permanecem pendentes. Nenhuma conta foi criada pelo administrador ou por um atalho.
