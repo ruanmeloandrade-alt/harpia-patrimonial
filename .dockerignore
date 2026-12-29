@@ -12,8 +12,8 @@ scripts/*
 !scripts/test-whatsapp-history.cjs
 !scripts/test-edge-flow.cjs
 !scripts/test-notification-recipients.cjs
-!supabase/migrations/20261229104110_harpia_notification_recipients.sql
-!supabase/rollback/20261229104110_harpia_notification_recipients.sql
+!supabase/migrations/20261229104337_harpia_notification_recipients.sql
+!supabase/rollback/20261229104337_harpia_notification_recipients.sql
 !scripts/*.test.mjs
 !scripts/test-crm-http.mjs
 !supabase/functions/automation-event-worker/index.ts
