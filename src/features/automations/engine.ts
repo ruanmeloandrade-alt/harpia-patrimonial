@@ -1,3 +1,5 @@
+import {stageConditionsMatch,stageLocalTime} from './stageRules';
+import {readRuntimeRegionalPreferences} from '../settings/runtime-preferences';
 import type { AutomationCommandResult, CrmActionPort, CrmAutomationEvent, SalesBotCommandPort, AIAgentCommandPort } from './contracts';
 import { notConfiguredResult } from './contracts';
 import { listAutomations } from './repository';
@@ -86,6 +88,7 @@ function matchesPipelineDefinition(definition: AutomationDefinition, event: CrmA
   if (meta.pipelineId && pipelineId !== meta.pipelineId) return false;
 
   const config = meta.actionConfig ?? {};
+  if(config.stageWindows!==undefined && config.activeMode==='custom' && !stageLocalTime(config,readRuntimeRegionalPreferences().timezone,new Date()))return false;
   const sourceId = String(config.sourceId ?? '').trim();
   if (sourceId) {
     const eventSource = String(getPath(source, 'lead.source') ?? getPath(source, 'source') ?? '').trim();
@@ -93,7 +96,9 @@ function matchesPipelineDefinition(definition: AutomationDefinition, event: CrmA
   }
 
   const conditionField = String(config.conditionField ?? '').trim();
-  if (conditionField) {
+  if(config.stageRules!==undefined){
+    if(!stageConditionsMatch(config,source))return false;
+  } else if (conditionField) {
     const actual = getPath(source, conditionField);
     const operator = String(config.conditionOperator ?? 'equals');
     const expected = String(config.conditionValue ?? '');

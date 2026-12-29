@@ -1,3 +1,5 @@
+import {prepareStageFilters} from '../automations/stageRules';
+import {StageConditions, StagePeriods} from './StageFilters';
 import {
   CSSProperties,
   FormEvent,
@@ -45,6 +47,7 @@ function TrashIcon() {
 export function PipelineTriggerConfigPanel({
   stageId,
   stageName,
+  sources,
   editing,
   triggerCatalogSelection,
   triggerEvent,
@@ -77,6 +80,7 @@ export function PipelineTriggerConfigPanel({
 }: {
   stageId: string;
   stageName: string;
+  sources:string[];
   editing: boolean;
   triggerCatalogSelection: string;
   triggerEvent: PipelineTriggerEvent;
@@ -108,9 +112,7 @@ export function PipelineTriggerConfigPanel({
   onCreateSalesBot: () => void;
 }) {
   const [position, setPosition] = useState<CSSProperties>({ top: 48, left: 180 });
-  const [conditionOpen, setConditionOpen] = useState(
-    Boolean(triggerActionConfig.conditionField || triggerActionConfig.conditionValue),
-  );
+  const [filterError,setFilterError]=useState("");
   const [activeMenuOpen, setActiveMenuOpen] = useState(false);
 
   useLayoutEffect(() => {
@@ -539,7 +541,10 @@ export function PipelineTriggerConfigPanel({
     <form
       className={styles.triggerConfigPanel}
       style={position}
-      onSubmit={onSubmit}
+      onSubmit={e=>{
+        e.preventDefault();
+        try{prepareStageFilters(triggerActionConfig);setFilterError('');onSubmit(e)}catch(err){setFilterError(err instanceof Error?err.message:'Confira as condições.')}
+      }}
       aria-label={'Configurar gatilho em ' + stageName}
     >
       <div className={styles.triggerConfigScroll}>
@@ -550,46 +555,11 @@ export function PipelineTriggerConfigPanel({
             onChange={(event) => onConfigChange('sourceId', event.target.value)}
           >
             <option value="">Qualquer fonte conectada</option>
+            {[...new Set([...sources,triggerActionConfig.sourceId].filter(Boolean))].sort().map(n=><option key={n} value={n}>{n}</option>)}
           </select>
         </label>
 
-        <button
-          type="button"
-          className={styles.triggerConditionAdd}
-          onClick={() => setConditionOpen((value) => !value)}
-        >
-          + {conditionOpen ? 'Ocultar condição' : 'Adicionar uma condição'}
-        </button>
-
-        {conditionOpen ? (
-          <div className={styles.triggerConditionEditor}>
-            <select
-              value={triggerActionConfig.conditionField ?? ''}
-              onChange={(event) => onConfigChange('conditionField', event.target.value)}
-            >
-              <option value="">Escolha um campo</option>
-              <option value="lead.source">Fonte do lead</option>
-              <option value="lead.assigneeId">Responsável</option>
-              <option value="lead.email">E-mail</option>
-              <option value="lead.whatsapp">WhatsApp</option>
-            </select>
-            <select
-              value={triggerActionConfig.conditionOperator ?? 'equals'}
-              onChange={(event) => onConfigChange('conditionOperator', event.target.value)}
-            >
-              <option value="equals">é igual a</option>
-              <option value="not_equals">é diferente de</option>
-              <option value="contains">contém</option>
-            </select>
-            <input
-              value={triggerActionConfig.conditionValue ?? ''}
-              onChange={(event) => onConfigChange('conditionValue', event.target.value)}
-              placeholder="Valor"
-            />
-          </div>
-        ) : (
-          <em className={styles.triggerConfigHint}>Sem condições, dispara sempre que o lead cair nesta etapa.</em>
-        )}
+        <StageConditions config={triggerActionConfig} change={onConfigChange} tags={tags} fields={fields} assignees={assignees}/>
 
         {!isInboundWebhook ? (
           <>
@@ -626,10 +596,7 @@ export function PipelineTriggerConfigPanel({
 
             {renderTimingDetail()}
 
-            {triggerActionConfig.activeMode === 'custom' ? <div className={styles.triggerConfigActionBox}>
-              <label>Ativo a partir de<input type="time" required value={triggerActionConfig.activeStart ?? ''} onChange={(event) => onConfigChange('activeStart', event.target.value)} /></label>
-              <label>Ativo até<input type="time" required value={triggerActionConfig.activeEnd ?? ''} onChange={(event) => onConfigChange('activeEnd', event.target.value)} /></label>
-            </div> : null}
+            {triggerActionConfig.activeMode==='custom'&&<StagePeriods config={triggerActionConfig} change={onConfigChange}/>}
             {isMessagingAction ? (
               <p className={styles.triggerMessageHint}>
                 A mensagem será enviada aos contatos que se comunicaram com você nos aplicativos de mensagens que você integrou.
@@ -708,6 +675,7 @@ export function PipelineTriggerConfigPanel({
         ) : null}
       </div>
 
+      {filterError&&<p role="alert" className={styles.triggerConfigHint}>{filterError}</p>}
       <footer className={styles.triggerConfigFooter}>
         <button className={styles.triggerConfigReady} type="submit">Pronto</button>
         <button className={styles.triggerConfigCancel} type="button" onClick={onCancel}>Cancelar</button>

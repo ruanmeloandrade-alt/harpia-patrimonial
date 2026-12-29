@@ -258,7 +258,7 @@ Na referência, 21 controles e 3 diálogos no código. Na Hárpia, 21 controles 
 
 ### Pipeline
 
-Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 96 controles e 8 diálogos nos arquivos correspondentes.
+Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 107 controles e 8 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
@@ -266,16 +266,16 @@ Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 96 controles
 | Configurar Gestor de CRM | CrmManagerButton.tsx:55 | CrmManagerButton.tsx:53 |
 | Novo funil | CrmManagerButton.tsx:75 | CrmManagerButton.tsx:73 |
 | Organizar etapas | CrmManagerButton.tsx:75 | CrmManagerButton.tsx:73 |
-| Remover condição | StageTriggerConfigPopover.tsx:415 | Conferir |
-| Adicionar uma condição | StageTriggerConfigPopover.tsx:428 | Conferir |
-| Tags | StageTriggerConfigPopover.tsx:434 | Conferir |
-| Usuário responsável | StageTriggerConfigPopover.tsx:435 | Conferir |
-| Venda | StageTriggerConfigPopover.tsx:436 | Conferir |
-| Sem tags | StageTriggerConfigPopover.tsx:437 | Conferir |
-| Remover período | StageTriggerConfigPopover.tsx:517 | Conferir |
-| Adicionar período | StageTriggerConfigPopover.tsx:564 | Conferir |
+| Remover condição | StageTriggerConfigPopover.tsx:415 | StageFilters.tsx:33 |
+| Adicionar uma condição | StageTriggerConfigPopover.tsx:428 | StageFilters.tsx:46 |
+| Tags | StageTriggerConfigPopover.tsx:434 | StageFilters.tsx:51 |
+| Usuário responsável | StageTriggerConfigPopover.tsx:435 | StageFilters.tsx:52 |
+| Venda | StageTriggerConfigPopover.tsx:436 | StageFilters.tsx:53 |
+| Sem tags | StageTriggerConfigPopover.tsx:437 | StageFilters.tsx:54 |
+| Remover período | StageTriggerConfigPopover.tsx:517 | StageFilters.tsx:86 |
+| Adicionar período | StageTriggerConfigPopover.tsx:564 | StageFilters.tsx:133 |
 | Editar | StageTriggerConfigPopover.tsx:598 | CrmWorkspaceCore.tsx:640 |
-| Criar | StageTriggerConfigPopover.tsx:616 | CrmWorkspaceCore.tsx:1056 |
+| Criar | StageTriggerConfigPopover.tsx:616 | CrmWorkspaceCore.tsx:1057 |
 | Cancelar | StageTriggerConfigPopover.tsx:685 | FunnelDialogs.tsx:31 |
 | Remover gatilho | StageTriggerConfigPopover.tsx:692 | Conferir |
 | Tarefas do cliente | LeadCalendarTasks.tsx:39 | Conferir |

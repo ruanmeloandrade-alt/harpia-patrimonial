@@ -1,3 +1,4 @@
+import {prepareStageFilters} from '../automations/stageRules';
 import {NewPipelineDialog,NewLeadDialog} from './FunnelDialogs';
 import { FunnelHeader } from './FunnelHeader';
 import { ListBoard, useFunnelView, matchesContact } from './ListBoard';
@@ -295,14 +296,13 @@ export function CrmWorkspace({
     event.preventDefault();
     if (!selectedPipeline || !canManage || !triggerModalStageId) return;
     if (savingTrigger.current) return;
-    savingTrigger.current = true;
-
     const value = triggerEvent === 'time'
       ? `${Math.max(1, Number(triggerDurationAmount) || 1)}${triggerDurationUnit}`
       : triggerValue;
 
     const applyExisting = triggerActionConfig.applyExisting === '1';
-    const persistedActionConfig = { ...triggerActionConfig };
+    const persistedActionConfig = prepareStageFilters(triggerActionConfig);
+    savingTrigger.current = true;
     delete persistedActionConfig.applyExisting;
 
     const input = {
@@ -700,6 +700,7 @@ export function CrmWorkspace({
 
       {triggerModalStageId ? (
         <PipelineTriggerConfigPanel
+          sources={[...new Set(state.leads.map(l=>l.source?.trim()||"").filter(Boolean))]}
           stageId={triggerModalStageId}
           stageName={stages.find((stage) => stage.id === triggerModalStageId)?.name ?? 'Etapa'}
           editing={Boolean(editingTriggerId)}
