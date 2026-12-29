@@ -43,3 +43,6 @@
 @source "../settings/CalendarNoticePopup.tsx";
 @source "../crm/PipelineTriggerPicker.tsx";
 @source "../salesbot/BlockPicker.tsx";
+@source "../inbox/OriginPicker.tsx";
+@source "../crm/MassBroadcastPanel.tsx";
+@source "../crm/BroadcastRotationFields.tsx";

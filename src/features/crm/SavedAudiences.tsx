@@ -1,3 +1,5 @@
+import {MassBroadcastPanel} from './MassBroadcastPanel';
+import {useAuth} from '../../core/auth/AuthProvider';
 import type { ReactNode } from 'react';
 import { Target, Users, Plus, Search, RefreshCw } from 'lucide-react';
 import {AppLink} from '../../core/router/router';
@@ -25,6 +27,7 @@ function normalize(input:unknown): Filters {
  return filters;
 }
 export function SavedAudiences({filters,apply,canManage,invalid,state,children}:{state:CrmState;children:ReactNode;filters:Filters;apply:(f:Filters)=>void;canManage:boolean;invalid:boolean}){
+ const auth=useAuth();
  const [creatorOpen,setCreatorOpen]=useState(false),[audienceQuery,setAudienceQuery]=useState(''),[description,setDescription]=useState('');
  const [loading,setLoading]=useState(true);
  const [items,setItems]=useState<Item[]>([]);
@@ -133,6 +136,9 @@ export function SavedAudiences({filters,apply,canManage,invalid,state,children}:
  {canManage&&<Button size="sm" variant="outline" onClick={()=>open(i)}>{i.archived?'Restaurar':'Editar'}</Button>}
  </div></div>)}
  </section>
+ {canManage&&auth.user&&auth.hasPermission('inbox.manage')&&<MassBroadcastPanel key={auth.user.id}
+     audiences={audiences.filter(a=>!a.archived)} reload={reload}
+     recipients={id=>{const item=audiences.find(a=>a.id===id&&!a.archived);return item?previewAudience(state,normalize(item.filters)).filter(r=>r.status==='Número único').map(r=>r.lead.id):[]}}/>}
  <Dialog open={creatorOpen} onOpenChange={o=>{if(!o&&!busy)close()}}>
       <DialogContent className="sm:max-w-5xl max-h-[92vh] overflow-hidden p-0 flex flex-col">
         <DialogHeader className="px-6 pt-5 pb-3 border-b border-border">

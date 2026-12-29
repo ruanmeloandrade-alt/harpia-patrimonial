@@ -25,6 +25,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      harpia_campaigns:{
+        Row: {id:string;created_by:string;audience_id:string;audience_revision:number;channel_id:string;recipient_ids:string[];phrases:string[];intervals_ms:number[];outcomes:('sent'|'skipped'|'review')[];in_flight:boolean;cancelled:boolean;revision:number;created_at:string;updated_at:string}
+        Insert: {id:string;audience_id:string;audience_revision:number;channel_id:string;recipient_ids:string[];phrases:string[];intervals_ms:number[]}
+        Update: {outcomes?:('sent'|'skipped'|'review')[];in_flight?:boolean;cancelled?:boolean}
+        Relationships:[]
+      }
       harpia_post_plans:{
         Row:{id:string;created_by:string;start_at:string;format:string;caption:string;channels:string[];media:{parts:number;type:string}[];archived:boolean;created_at:string}
         Insert:{id:string;start_at:string;format:string;caption:string;channels:string[];media:{parts:number;type:string}[]}

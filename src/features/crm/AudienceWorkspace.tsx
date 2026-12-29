@@ -1,5 +1,4 @@
 import { SavedAudiences } from './SavedAudiences';
-import { BroadcastPreview } from './BroadcastPreview';
 import { useState } from 'react';
 import { AppLink } from '../../core/router/router';
 import type { CrmState } from './domain';
@@ -114,7 +113,6 @@ export function AudienceWorkspace({
             Contatos encontrados: {rows.length} · Números únicos válidos: {unique}
           </p>
           <p>Prévia para revisão. A seleção não confirma consentimento e não envia mensagens.</p>
-          {canInbox && <BroadcastPreview rows={rows} />}
           <div className="hp-lead-table" role="region" aria-label="Público filtrado" tabIndex={0}>
             <table>
               <thead>

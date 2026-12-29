@@ -258,7 +258,7 @@ Na referência, 21 controles e 3 diálogos no código. Na Hárpia, 21 controles 
 
 ### Pipeline
 
-Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 90 controles e 8 diálogos nos arquivos correspondentes.
+Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 96 controles e 8 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
@@ -469,28 +469,28 @@ Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 51 controles
 
 ### Públicos
 
-Na referência, 38 controles e 4 diálogos no código. Na Hárpia, 13 controles e 1 diálogos nos arquivos correspondentes.
+Na referência, 38 controles e 4 diálogos no código. Na Hárpia, 19 controles e 1 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
-| Atualizar | SlimAudienceQueue.tsx:14 | SavedAudiences.tsx:90 |
+| Atualizar | SlimAudienceQueue.tsx:14 | SavedAudiences.tsx:93 |
 | Relatório detalhado | SlimAudienceQueue.tsx:22 | Conferir |
 | Atualizar relatório | SlimAudienceReport.tsx:53 | Conferir |
 | Ver detalhes | SlimAudienceReport.tsx:65 | Conferir |
-| Anterior | SlimAudienceReport.tsx:66 | AudienceWorkspace.tsx:151 |
-| Próxima | SlimAudienceReport.tsx:66 | AudienceWorkspace.tsx:155 |
+| Anterior | SlimAudienceReport.tsx:66 | AudienceWorkspace.tsx:149 |
+| Próxima | SlimAudienceReport.tsx:66 | AudienceWorkspace.tsx:153 |
 | Detalhes da campanha | SlimAudienceReport.tsx:76 | Conferir |
 | Abrir conversa | SlimAudienceReport.tsx:83 | Conferir |
 | Tentar novamente | SlimMassBroadcastPanel.tsx:144 | Conferir |
-| Enviar disparo | SlimMassBroadcastPanel.tsx:175 | Conferir |
+| Enviar disparo | SlimMassBroadcastPanel.tsx:175 | MassBroadcastPanel.tsx:124 |
 | Clientes | crm.publicos.tsx:132 | Conferir |
-| Criar público | crm.publicos.tsx:137 | SavedAudiences.tsx:94 |
+| Criar público | crm.publicos.tsx:137 | SavedAudiences.tsx:97 |
 | Criar primeiro público | crm.publicos.tsx:192 | Conferir |
 | Reativar | crm.publicos.tsx:226 | Conferir |
-| Recalcular público | crm.publicos.tsx:229 | SavedAudiences.tsx:132 |
+| Recalcular público | crm.publicos.tsx:229 | SavedAudiences.tsx:135 |
 | Excluir público | crm.publicos.tsx:232 | Conferir |
 | Novo público | crm.publicos.tsx:364 | Conferir |
-| Cancelar | crm.publicos.tsx:706 | SavedAudiences.tsx:160 |
+| Cancelar | crm.publicos.tsx:706 | SavedAudiences.tsx:166 |
 | Adicionar regra | crm.publicos.tsx:828 | Conferir |
 | Iniciar transmissão | crm.publicos.tsx:884 | Conferir |
 | Integrações | crm.publicos.tsx:911 | Conferir |
@@ -501,7 +501,7 @@ Na referência, 38 controles e 4 diálogos no código. Na Hárpia, 13 controles 
 
 ### Inbox
 
-Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 27 controles e 0 diálogos nos arquivos correspondentes.
+Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 32 controles e 1 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
@@ -512,16 +512,16 @@ Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 27 controles 
 | Cancelar | SlimInboxVoiceControls.tsx:64 | Conferir |
 | Descartar gravação | SlimInboxVoiceControls.tsx:66 | Conferir |
 | Enviar áudio | SlimInboxVoiceControls.tsx:66 | Conferir |
-| Fechar | SlimInboxVoiceControls.tsx:69 | Conferir |
+| Fechar | SlimInboxVoiceControls.tsx:69 | OriginPicker.tsx:70 |
 | Tarefas do cliente | LeadCalendarTasks.tsx:39 | Conferir |
 | Concluir | LeadCalendarTasks.tsx:44 | Conferir |
 | Adicionar venda | ProfileSales.tsx:20 | Conferir |
-| Vincular | Lead360Section.tsx:203 | Conferir |
+| Vincular | Lead360Section.tsx:203 | OriginPicker.tsx:69 |
 | Configurações | LeadProfilePanel.tsx:371 | Conferir |
 | Adicionar campo | LeadProfilePanel.tsx:875 | Conferir |
 | Salvar arquivos deste lead | LeadProfilePanel.tsx:937 | Conferir |
-| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:615 |
-| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:616 |
+| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:616 |
+| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:617 |
 | Tentar novamente | InboxPage.legacy.tsx:1542 | Conferir |
 | Todos | InboxPage.legacy.tsx:1748 | Conferir |
 | Todas as etiquetas | InboxPage.legacy.tsx:1793 | Conferir |

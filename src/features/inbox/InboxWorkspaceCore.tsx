@@ -1,3 +1,4 @@
+import { OriginPicker } from './OriginPicker';
 import { ListChecks, Plus } from 'lucide-react';
 import {AppLink} from '../../core/router/router';
 import {useInboxLists} from './useInboxLists';
@@ -992,7 +993,7 @@ export function InboxWorkspace({
                 >
                   Perfil do cliente
                 </button>
-                <span className={styles.composerHint}>WhatsApp</span>
+                <span className={styles.composerHint}>{canManageInbox&&selectedConversation.channel==='whatsapp'?<OriginPicker key={selectedConversation.id} chatId={selectedConversation.id}/>: 'WhatsApp'}</span>
               </div>
               {automationPicker === 'salesbot' && (
                 <div className={styles.automationPicker}>

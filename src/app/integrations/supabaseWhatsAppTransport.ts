@@ -50,6 +50,7 @@ export class SupabaseWhatsAppTransport implements InboxTransportPort {
       } catch {
         // Mantém a mensagem original do invoke.
       }
+      if(detail.includes('multiple active whatsapp accounts'))throw new Error('Selecione o WhatsApp de origem antes de enviar.');
       throw new Error(detail);
     }
 
