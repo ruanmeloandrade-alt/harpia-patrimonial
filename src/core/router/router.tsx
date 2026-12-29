@@ -26,6 +26,17 @@ export function RouterProvider({ children }: PropsWithChildren) {
   const navigate = useCallback((to: string, options?: NavigateOptions) => {
     const current = `${window.location.pathname}${window.location.search}`;
     if (current === to) return;
+    // Pages serves the public site and the client portal from separate entry points.
+    const internal = /^\/(?:interno|sistema)(?:\/|$)/;
+    if (internal.test(window.location.pathname)) {
+      const destination = new URL(to, window.location.href);
+      if (destination.origin !== window.location.origin) return;
+      if (!internal.test(destination.pathname)) {
+        if (options?.replace) window.location.replace(destination.href);
+        else window.location.assign(destination.href);
+        return;
+      }
+    }
     if (options?.replace) window.history.replaceState({}, '', to);
     else window.history.pushState({}, '', to);
     setLocation(currentLocation());

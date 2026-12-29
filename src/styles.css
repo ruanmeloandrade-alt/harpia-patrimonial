@@ -82,6 +82,8 @@ h1, h2 { letter-spacing: -.035em; }
 .hero-actions { display: flex; gap: 12px; margin-top: 30px; }
 .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1.05fr .95fr; background: #f4f1e9; }
 .auth-brand-panel { background: radial-gradient(circle at 80% 15%, rgba(180,154,99,.18), transparent 34%), #111914; color: white; padding: clamp(36px,6vw,84px); display: flex; flex-direction: column; justify-content: space-between; }
+.auth-brand-home { display: flex; align-items: center; width: 154px; height: 88px; margin-bottom: 24px; }
+.auth-brand-home img { width: 100%; height: auto; pointer-events: none; }
 .auth-brand-panel h1 { max-width: 650px; margin: 0 0 24px; font-family: Georgia, serif; font-size: clamp(48px,7vw,92px); font-weight: 400; line-height: .98; }
 .auth-brand-panel .lead { color: rgba(255,255,255,.66); font-size: 17px; max-width: 560px; line-height: 1.6; }
 .auth-form-panel { display: grid; place-items: center; padding: 32px; }
@@ -192,7 +194,13 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spa
   .public-topline, .client-header, .page-heading { align-items: flex-start; flex-direction: column; }
   .public-topline > div, .client-actions, .hero-actions { width: 100%; flex-wrap: wrap; }
   .auth-form-panel { padding: 28px 20px 48px; }
-  .auth-brand-panel { padding: 34px 22px; }
+  .auth-page { grid-template-rows: auto 1fr; }
+  .auth-brand-panel { padding: 22px 20px 20px; min-height: 0; }
+  .auth-brand-panel > div { display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: center; }
+  .auth-brand-home { width: 88px; height: 68px; margin: 0; }
+  .auth-brand-panel h1 { font-size: clamp(26px, 7vw, 36px); margin: 0; line-height: 1.08; }
+  .auth-brand-panel .lead { grid-column: 1 / -1; font-size: 14px; margin: 0; line-height: 1.45; }
+  .auth-brand-panel .tiny { margin: 12px 0 0; }
   .workspace-page { padding: 28px 18px 60px; }
   .form-grid, .account-grid, .metric-grid, .settings-grid, .definition-list, .check-grid { grid-template-columns: 1fr; }
   .definition-list > div:nth-child(odd) { padding-right: 0; }
@@ -201,6 +209,12 @@ th { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spa
   .permission-override-row select { width: 100%; }
 }
 
+
+@media (max-width: 620px) and (max-height: 700px) {
+  .auth-brand-panel { padding-block: 12px; }
+  .auth-brand-panel .lead { display: none; }
+  .auth-form-panel { padding-block: 18px 24px; }
+}
 
 /* Preferências globais da plataforma */
 :root { --brand-accent: var(--gold); }

@@ -20,7 +20,9 @@ export function AuthCard({ eyebrow, title, description, onSubmit, submitLabel, b
     <main className="auth-page">
       <section className="auth-brand-panel">
         <div>
-          <p className="eyebrow">HÁRPIA PATRIMONIAL & CO.</p>
+          <a className="auth-brand-home" href="/" aria-label="Hárpia Patrimonial, voltar ao site">
+            <img src="/assets/brand/harpia-original-white.png" alt="Hárpia Patrimonial" width="1638" height="2048" />
+          </a>
           <h1>Patrimônio é decisão.</h1>
           <p className="lead">Uma experiência única para acompanhar oportunidades, serviços e decisões imobiliárias.</p>
         </div>
