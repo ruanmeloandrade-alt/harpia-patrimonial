@@ -1,0 +1,148 @@
+.hp-workspace {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.hp-workspace > aside {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 16px 12px;
+  overflow: auto;
+  background: #112019;
+  color: #fbfaf6;
+  z-index: 30;
+}
+.hp-workspace > aside :is(button, a),
+.hp-workspace > button.hp-mobile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.hp-workspace > aside :is(button, a):hover {
+  background: #233d31;
+}
+.hp-workspace > aside :is(button, a):focus-visible {
+  outline: 2px solid #efd69e;
+}
+.hp-workspace > aside nav a {
+  padding-left: 22px;
+  font-size: 15px;
+}
+.hp-workspace > aside a[aria-current] {
+  background: #f0e8d8;
+  color: #112019;
+  font-weight: 600;
+}
+.hp-workspace > aside a[aria-current]:hover {
+  background: #dec69b;
+}
+.hp-workspace > aside nav button {
+  color: #e6cd9c;
+  font-weight: 600;
+}
+.hp-workspace > aside nav button::after {
+  content: '+';
+}
+.hp-workspace > aside nav button[aria-expanded='true']::after {
+  content: '−';
+}
+.hp-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 20px;
+  font:
+    19px Georgia,
+    serif;
+}
+.hp-brand img {
+  width: 44px;
+  height: 52px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+.hp-workspace > aside footer {
+  margin-top: auto;
+  overflow-wrap: anywhere;
+  padding-top: 28px;
+}
+.hp-workspace > aside footer span {
+  display: block;
+  padding: 12px;
+  border-top: 1px solid #415047;
+  font-size: 14px;
+}
+.hp-workspace > aside nav section {
+  margin: 8px 0;
+  padding: 0;
+}
+.hp-workspace > aside nav b {
+  display: none;
+}
+@media (min-width: 768px) {
+  .hp-workspace > button.hp-mobile,
+  .hp-workspace > aside button.hp-mobile {
+    display: none;
+  }
+  .hp-workspace[data-compact='true'] {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .hp-workspace[data-compact='true'] > aside :is(strong, span, nav section div) {
+    display: none;
+  }
+  .hp-workspace[data-compact='true'] > aside nav button::after {
+    content: none;
+  }
+  .hp-workspace[data-compact='true'] > aside nav b {
+    display: block;
+  }
+  .hp-workspace[data-compact='true'] > aside button {
+    justify-content: center;
+    padding: 6px;
+  }
+}
+@media (max-width: 767px) {
+  .hp-workspace {
+    display: block;
+  }
+  .hp-workspace > aside {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(90vw, 320px);
+    z-index: 10001;
+  }
+  .hp-workspace > aside[data-open='false'],
+  .hp-workspace > aside .hp-resize {
+    display: none;
+  }
+  .hp-workspace > aside .hp-mobile {
+    width: 44px;
+    margin-left: auto;
+    font-size: 24px;
+  }
+  .hp-workspace > button.hp-mobile {
+    background: #112019;
+    color: white;
+    border-radius: 0;
+  }
+  .hp-shade {
+    position: fixed;
+    inset: 0;
+    background: #091b14aa;
+    z-index: 10000;
+  }
+}

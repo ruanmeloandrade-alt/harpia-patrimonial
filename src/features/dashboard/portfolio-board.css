@@ -1,0 +1,89 @@
+.hp-board {
+  padding: clamp(16px, 3vw, 44px);
+  color: #19392c;
+  background: #f5f3ec;
+  min-height: 100dvh;
+  --panel: white;
+}
+[data-theme='dark'] .hp-board {
+  color: #eeeae1;
+  background: #101b16;
+  --panel: #192d24;
+}
+.hp-board header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.hp-board h1 {
+  font:
+    clamp(26px, 3vw, 42px) Georgia,
+    serif;
+  margin: 0 auto 0 0;
+}
+.hp-board h2 {
+  font:
+    22px Georgia,
+    serif;
+  margin: 0 0 16px;
+}
+.hp-board button {
+  background: #214734;
+  color: white;
+  padding: 12px 16px;
+  border: 1px solid #819788;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.hp-board fieldset {
+  border: 1px solid #9b936d;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  min-width: 0;
+}
+.hp-board label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+}
+.hp-board input {
+  width: 18px;
+  height: 18px;
+  accent-color: #284b3c;
+}
+.hp-cards,
+.hp-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.hp-panels {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.hp-board article {
+  padding: 22px;
+  background: var(--panel);
+  border: 1px solid #a79d794f;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.hp-board strong {
+  display: block;
+  font: 600 21px system-ui;
+  font-variant-numeric: tabular-nums;
+  margin-top: 12px;
+}
+.hp-board small {
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.hp-board meter {
+  display: block;
+  width: 100%;
+  margin: 4px 0 14px;
+}

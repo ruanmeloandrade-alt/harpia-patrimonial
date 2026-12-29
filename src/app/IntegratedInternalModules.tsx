@@ -4,7 +4,7 @@ import { PERMISSIONS } from '../core/auth/permissions';
 import { CatalogAdminPage } from '../features/catalog/CatalogAdminPage';
 import { CalendarWorkspace } from '../features/calendar/CalendarWorkspace';
 import { CrmWorkspace } from '../features/crm/CrmWorkspace';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { PortfolioBoard } from '../features/dashboard/PortfolioBoard';
 import { InboxWorkspace } from '../features/inbox/InboxWorkspace';
 import { SalesBotWorkspace } from '../features/salesbot/SalesBotWorkspace';
 import { ExecutionLogsPanel } from '../features/salesbot/ExecutionLogsPanel';
@@ -37,7 +37,7 @@ function Front05Gate({ children }: { children: ReactNode }) {
 
 export function IntegratedDashboard() {
   const runtime = usePlatformRuntime();
-  return <DashboardPage catalogRepository={runtime.catalogRepository} commercialProvider={runtime.commercialMetricsProvider ?? undefined} />;
+  return <PortfolioBoard catalogRepository={runtime.catalogRepository} commercialProvider={runtime.commercialMetricsProvider ?? undefined} />;
 }
 
 export function IntegratedCatalog() {

@@ -348,3 +348,13 @@ correção de CSS. Os dois bundles existentes continuam sendo usados.
 - Interface preserva os bundles da gh-pages, que contêm funções mais recentes que main. Publicação estática confirmada: gh-pages 1240675, 21 pontos de entrada e os dois bundles verificados por HTTPS. Sem GitHub Actions. Fonte revisável na PR #34.
 - 🟠 NÃO VERIFICADO: QA visual autenticado e entrega real de mensagens/mídias. Pausas dependentes de transporte permanecem aguardando evento, sem falso sucesso.
 - Detalhes, decisões, testes e arquivos: docs/QA-CRUZADA-20261024.md.
+
+## Migração Slim • primeira etapa de implementação (29/12/2026)
+
+- F01/F03 em migration/harpia-slim-20261202, base f3be906. Sem publicação do painel. Origem confirmada pelo deployment web 09f14d3a, commit Slim 6e500d030799810f69d20c65fa2d6becf0b1b62d.
+- AppSidebar e estado responsivo adaptados à autenticação, roteamento e preferências Hárpia. Brasão original da gh-pages. Acesso direto ao módulo de agentes redirecionado. O restante do legado de IA ainda precisa ser auditado e removido da versão final.
+- Novo painel com cartões configuráveis e tratamento de fontes indisponíveis, adaptação parcial de DashboardV4ConfigurableBoard e KpiCard para os provedores existentes da Hárpia. Sem novas dependências. Os módulos de CRM, agenda, Inbox, catálogo, automações e configurações ainda usam implementação anterior.
+- npm run typecheck e npm run build passaram com alerta de tamanho do JS. Teste isolado em Chromium com adaptadores de teste em 390 e 1440 px conferiu permissões de navegação, fechamento móvel, persistência da seleção de indicadores e do menu recolhido. Não equivale a autenticação real.
+- F02 separado em gh-pages de1fbbd. Corrigido JS ausente de quatro páginas públicas usando o bundle público já disponível. Em domínio oficial nas duas larguras, um seletor de idioma, formulário abriu sem envio nos quatro serviços, link DUMU em Arquitetura, clique inicial em Botafogo Easy 95 abriu a ficha. Entradas /cliente/ e /interno/ verificadas sem login.
+- Railway 3977fb32 hospeda apenas o conector, /health 200, not_connected, 0/6. Nenhuma sessão alterada. Sem IA do Railway.
+- NÃO VERIFICADO: briefing complementar e solicitações recentes do Daniel, testes autenticados, RLS, CRUD, arquivos, envio de mensagens, backup/restauração do banco e Storage, equivalência integral e rollback. Nenhuma mutação de dados. Não publicar build da branch sobre a árvore pública.

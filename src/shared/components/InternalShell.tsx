@@ -1,45 +1,107 @@
-import { PropsWithChildren, useEffect, useState } from 'react';
+import { PropsWithChildren, useEffect, useId, useRef, useState } from 'react';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { PERMISSIONS } from '../../core/auth/permissions';
 import { AppLink, useAppRouter } from '../../core/router/router';
-import { getOrganizationSettings, applyOrganizationRegionalPreferences } from '../../features/settings/core/settings-service';
+import {
+  getOrganizationSettings,
+  applyOrganizationRegionalPreferences,
+} from '../../features/settings/core/settings-service';
 import { applyUserAppearance, getUserPreferences } from '../../features/settings/user-preferences-service';
 import { NotificationCenter } from '../../features/notifications/NotificationCenter';
 import { installRuntimeLocaleObserver } from '../../features/settings/runtime-preferences';
-import './internal-shell.css';
+import './workspace.css';
 
-const SIDEBAR_COLLAPSED_KEY = 'harpia.internal.sidebar.collapsed';
+import { readSidebarPreference, writeSidebarPreference, parseSidebarStorageEvent } from './sidebarState';
 
+// AppSidebar e estado de navegação da Slim 6e500d0. Autenticação e permissões da Hárpia.
 export function InternalShell({ children }: PropsWithChildren) {
   const auth = useAuth();
-  const { pathname, navigate } = useAppRouter();
+  const { pathname: currentPath, navigate } = useAppRouter();
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [desktopCollapsed, setDesktopCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
-  });
-  const [crmOpen, setCrmOpen] = useState(() => ['/interno/crm', '/interno/salesbot', '/interno/agentes-ia'].includes(pathname));
-  const [settingsOpen, setSettingsOpen] = useState(() => ['/interno/configuracoes', '/interno/integracoes', '/interno/usuarios', '/interno/permissoes'].includes(pathname));
-
-  const canSeeAny = (permissions: string[]) => permissions.some(auth.hasPermission);
-  const canSeeCrm = canSeeAny([
-    PERMISSIONS.CRM_VIEW,
-    PERMISSIONS.CRM_MANAGE,
-    PERMISSIONS.SALESBOT_VIEW,
-    PERMISSIONS.SALESBOT_MANAGE,
-    PERMISSIONS.AI_VIEW,
-    PERMISSIONS.AI_MANAGE,
-  ]);
-  const canSeeInbox = canSeeAny([PERMISSIONS.INBOX_VIEW, PERMISSIONS.INBOX_MANAGE]);
-  const canSeeCatalog = canSeeAny([PERMISSIONS.CATALOG_VIEW, PERMISSIONS.CATALOG_MANAGE, PERMISSIONS.CATALOG_PUBLISH]);
-  const canSeeCalendar = canSeeAny([PERMISSIONS.CALENDAR_VIEW, PERMISSIONS.CALENDAR_MANAGE]);
-
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const navId = useId();
+  const asideRef = useRef<HTMLElement>(null);
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previousShell = document.body.dataset.harpiaShell;
+    document.body.dataset.harpiaShell = '1';
+    try {
+      setCollapsed(readSidebarPreference(window.localStorage));
+    } catch {
+      /* no-op */
+    }
+    const sync = (event: StorageEvent) => {
+      const next = parseSidebarStorageEvent(event.key, event.newValue);
+      if (next !== null) setCollapsed(next);
+    };
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      if (previousShell === undefined) delete document.body.dataset.harpiaShell;
+      else document.body.dataset.harpiaShell = previousShell;
+    };
+  }, []);
   useEffect(() => {
     setMobileOpen(false);
-    if (['/interno/crm', '/interno/salesbot', '/interno/agentes-ia'].includes(pathname)) setCrmOpen(true);
-    if (['/interno/configuracoes', '/interno/integracoes', '/interno/usuarios', '/interno/permissoes'].includes(pathname)) setSettingsOpen(true);
-  }, [pathname]);
-
+  }, [currentPath]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const media = window.matchMedia('(min-width: 768px)');
+    const closeOnDesktop = () => {
+      if (media.matches) setMobileOpen(false);
+    };
+    media.addEventListener('change', closeOnDesktop);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusable = () =>
+      Array.from(
+        asideRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex="0"]') ??
+          [],
+      ).filter((el) => el.getClientRects().length > 0);
+    const frame = window.requestAnimationFrame(() => focusable()[0]?.focus());
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileOpen(false);
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      const first = items[0];
+      const last = items.at(-1);
+      if (!first || !last) return;
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || !asideRef.current?.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || !asideRef.current?.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', key);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      media.removeEventListener('change', closeOnDesktop);
+      document.removeEventListener('keydown', key);
+      document.body.style.overflow = previousOverflow;
+      mobileTrigger.current?.focus();
+    };
+  }, [mobileOpen]);
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      writeSidebarPreference(window.localStorage, next);
+    } catch {
+      /* no-op */
+    }
+  }
   useEffect(() => installRuntimeLocaleObserver(), []);
 
   useEffect(() => {
@@ -74,173 +136,134 @@ export function InternalShell({ children }: PropsWithChildren) {
     };
   }, [auth.user?.id]);
 
-  const toggleDesktopSidebar = () => {
-    setDesktopCollapsed((current) => {
-      const next = !current;
-      window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
-      if (!next) {
-        if (['/interno/crm', '/interno/salesbot', '/interno/agentes-ia'].includes(pathname)) setCrmOpen(true);
-        if (['/interno/configuracoes', '/interno/integracoes', '/interno/usuarios', '/interno/permissoes'].includes(pathname)) setSettingsOpen(true);
-      }
-      return next;
-    });
-  };
-
-  const openGroup = (group: 'crm' | 'settings') => {
-    if (desktopCollapsed) {
-      setDesktopCollapsed(false);
-      window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, '0');
-    }
-    if (group === 'crm') setCrmOpen((value) => !value);
-    else setSettingsOpen((value) => !value);
-  };
-
   async function logout() {
     await auth.signOut();
     navigate('/interno/entrar', { replace: true });
   }
 
-  const crmActive = ['/interno/crm', '/interno/salesbot', '/interno/agentes-ia'].includes(pathname);
-  const settingsActive = ['/interno/configuracoes', '/interno/integracoes', '/interno/usuarios', '/interno/permissoes'].includes(pathname);
-
+  const P = PERMISSIONS;
+  function link(label: string, slug: string, ...permissions: string[]) {
+    return {
+      label,
+      href: slug ? '/interno/' + slug : '/interno',
+      allowed: !permissions.length || permissions.some(auth.hasPermission),
+    };
+  }
+  const groups = [
+    {
+      label: 'Operação',
+      items: [
+        link('Painel', '', P.DASHBOARD_VIEW),
+        link('Imóveis', 'catalogo', P.CATALOG_VIEW, P.CATALOG_MANAGE, P.CATALOG_PUBLISH),
+        link('Agenda', 'calendario', P.CALENDAR_VIEW, P.CALENDAR_MANAGE),
+      ],
+    },
+    {
+      label: 'Comercial',
+      items: [
+        link('Funil de vendas', 'crm', P.CRM_VIEW, P.CRM_MANAGE),
+        link('Inbox', 'inbox', P.INBOX_VIEW, P.INBOX_MANAGE),
+        link('SalesBot', 'salesbot', P.SALESBOT_VIEW, P.SALESBOT_MANAGE),
+        link(
+          'Execuções',
+          'execucoes',
+          P.SALESBOT_VIEW,
+          P.SALESBOT_MANAGE,
+          P.AUTOMATIONS_VIEW,
+          P.AUTOMATIONS_MANAGE,
+        ),
+        link('Marketing', 'marketing'),
+      ],
+    },
+    {
+      label: 'Configurações',
+      items: [
+        link('Geral', 'configuracoes'),
+        link('Integrações', 'integracoes', P.INTEGRATIONS_VIEW, P.INTEGRATIONS_MANAGE),
+        link('Usuários', 'usuarios', P.USERS_VIEW, P.USERS_MANAGE),
+        link('Permissões', 'permissoes', P.ROLES_VIEW, P.ROLES_MANAGE),
+      ],
+    },
+  ];
   return (
-    <div className={desktopCollapsed ? 'internal-layout internal-layout--collapsed' : 'internal-layout'}>
-      <aside className={desktopCollapsed ? 'sidebar sidebar--collapsed' : 'sidebar'}>
-        <div className="sidebar-mobile-heading">
-          <div className="sidebar-brand-row">
-            <AppLink href="/interno" className="sidebar-brand-link" title="Hárpia Patrimonial">
-              <img className="sidebar-logo" src="/harpia-logo-white.svg" alt="Hárpia Patrimonial & Co." />
-              <span className="sidebar-brand-mark" aria-hidden="true">H</span>
-            </AppLink>
-            <button
-              className="sidebar-collapse-toggle"
-              type="button"
-              onClick={toggleDesktopSidebar}
-              aria-label={desktopCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
-              title={desktopCollapsed ? 'Expandir menu' : 'Recolher menu'}
-            >
-              <span aria-hidden="true">{desktopCollapsed ? '›' : '‹'}</span>
-            </button>
-          </div>
-
-          <button
-            className="sidebar-mobile-toggle"
-            type="button"
-            aria-expanded={mobileOpen}
-            aria-controls="internal-navigation"
-            onClick={() => setMobileOpen((open) => !open)}
-          >
-            <span aria-hidden="true">☰</span>
-            <span>{mobileOpen ? 'Fechar' : 'Menu'}</span>
+    <div className="hp-workspace" data-compact={collapsed}>
+      <button
+        ref={mobileTrigger}
+        type="button"
+        className="hp-mobile"
+        aria-expanded={mobileOpen}
+        aria-controls={navId}
+        onClick={() => setMobileOpen(true)}
+      >
+        ☰ Menu
+      </button>
+      {mobileOpen && <div className="hp-shade" onClick={() => setMobileOpen(false)} />}
+      <aside
+        id={navId}
+        ref={asideRef}
+        aria-label="Menu Hárpia"
+        data-open={mobileOpen}
+        role={mobileOpen ? 'dialog' : undefined}
+        aria-modal={mobileOpen || undefined}
+      >
+        <div className="hp-brand">
+          <img src="/assets/brand/harpia-crest-monochrome-cropped.png" alt="Hárpia" />
+          <strong>Hárpia Patrimonial</strong>
+          <button className="hp-mobile" onClick={() => setMobileOpen(false)} aria-label="Fechar menu">
+            ×
           </button>
         </div>
-
-        <nav
-          id="internal-navigation"
-          className={mobileOpen ? 'sidebar-nav sidebar-nav--open' : 'sidebar-nav'}
-          aria-label="Navegação interna"
+        <button
+          className="hp-resize"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
         >
-          {auth.hasPermission(PERMISSIONS.DASHBOARD_VIEW) ? (
-            <AppLink href="/interno" title="Dashboard" className={pathname === '/interno' ? 'nav-link active' : 'nav-link'} onClick={() => setMobileOpen(false)}>
-              <span className="nav-icon" aria-hidden="true">▦</span>
-              <span className="nav-label">Dashboard</span>
-            </AppLink>
-          ) : null}
-
-          {canSeeCatalog ? (
-            <AppLink href="/interno/catalogo" title="Produtos" className={pathname === '/interno/catalogo' ? 'nav-link active' : 'nav-link'} onClick={() => setMobileOpen(false)}>
-              <span className="nav-icon" aria-hidden="true">▤</span>
-              <span className="nav-label">Produtos</span>
-            </AppLink>
-          ) : null}
-
-          {canSeeCrm ? (
-            <div className={crmOpen && !desktopCollapsed ? 'nav-group open' : 'nav-group'}>
-              <button
-                className={crmActive ? 'nav-link nav-group-trigger active' : 'nav-link nav-group-trigger'}
-                type="button"
-                title="CRM"
-                aria-expanded={crmOpen && !desktopCollapsed}
-                onClick={() => openGroup('crm')}
-              >
-                <span className="nav-icon" aria-hidden="true">◇</span>
-                <span className="nav-label">CRM</span>
-                <span className="nav-chevron" aria-hidden="true">›</span>
-              </button>
-              <div className="nav-sub">
-                {canSeeAny([PERMISSIONS.CRM_VIEW, PERMISSIONS.CRM_MANAGE]) ? (
-                  <AppLink href="/interno/crm" className={pathname === '/interno/crm' ? 'nav-sub-link active' : 'nav-sub-link'} onClick={() => setMobileOpen(false)}>Funis de vendas</AppLink>
-                ) : null}
-                {canSeeAny([PERMISSIONS.SALESBOT_VIEW, PERMISSIONS.SALESBOT_MANAGE]) ? (
-                  <AppLink href="/interno/salesbot" className={pathname === '/interno/salesbot' ? 'nav-sub-link active' : 'nav-sub-link'} onClick={() => setMobileOpen(false)}>SalesBot</AppLink>
-                ) : null}
-                {canSeeAny([PERMISSIONS.AI_VIEW, PERMISSIONS.AI_MANAGE]) ? (
-                  <AppLink href="/interno/agentes-ia" className={pathname === '/interno/agentes-ia' ? 'nav-sub-link active' : 'nav-sub-link'} onClick={() => setMobileOpen(false)}>Agentes IA</AppLink>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-
-          {canSeeInbox ? (
-            <AppLink href="/interno/inbox" title="Inbox" className={pathname === '/interno/inbox' ? 'nav-link active' : 'nav-link'} onClick={() => setMobileOpen(false)}>
-              <span className="nav-icon" aria-hidden="true">✉</span>
-              <span className="nav-label">Inbox</span>
-            </AppLink>
-          ) : null}
-
-          {canSeeCalendar ? (
-            <AppLink href="/interno/calendario" title="Calendário" className={pathname === '/interno/calendario' ? 'nav-link active' : 'nav-link'} onClick={() => setMobileOpen(false)}>
-              <span className="nav-icon" aria-hidden="true">◷</span>
-              <span className="nav-label">Calendário</span>
-            </AppLink>
-          ) : null}
-
-          <AppLink href="/interno/marketing" title="Marketing" className={pathname === '/interno/marketing' ? 'nav-link active' : 'nav-link'} onClick={() => setMobileOpen(false)}>
-            <span className="nav-icon" aria-hidden="true">◎</span>
-            <span className="nav-label">Marketing</span>
-            <span className="nav-phase-badge">2ª fase</span>
-          </AppLink>
-
-          <div className={settingsOpen && !desktopCollapsed ? 'nav-group open' : 'nav-group'}>
-            <button
-              className={settingsActive ? 'nav-link nav-group-trigger active' : 'nav-link nav-group-trigger'}
-              type="button"
-              title="Configurações"
-              aria-expanded={settingsOpen && !desktopCollapsed}
-              onClick={() => openGroup('settings')}
-            >
-              <span className="nav-icon" aria-hidden="true">⚙</span>
-              <span className="nav-label">Configurações</span>
-              <span className="nav-chevron" aria-hidden="true">›</span>
-            </button>
-            <div className="nav-sub">
-              <AppLink href="/interno/configuracoes" className={pathname === '/interno/configuracoes' ? 'nav-sub-link active' : 'nav-sub-link'} onClick={() => setMobileOpen(false)}>Geral</AppLink>
-              {canSeeAny([PERMISSIONS.INTEGRATIONS_VIEW, PERMISSIONS.INTEGRATIONS_MANAGE]) ? (
-                <AppLink href="/interno/integracoes" className={pathname === '/interno/integracoes' ? 'nav-sub-link active' : 'nav-sub-link'} onClick={() => setMobileOpen(false)}>Integrações</AppLink>
-              ) : null}
-              {canSeeAny([PERMISSIONS.USERS_VIEW, PERMISSIONS.USERS_MANAGE]) ? (
-                <AppLink href="/interno/usuarios" className={pathname === '/interno/usuarios' ? 'nav-sub-link active' : 'nav-sub-link'} onClick={() => setMobileOpen(false)}>Usuários</AppLink>
-              ) : null}
-              {canSeeAny([PERMISSIONS.ROLES_VIEW, PERMISSIONS.ROLES_MANAGE]) ? (
-                <AppLink href="/interno/permissoes" className={pathname === '/interno/permissoes' ? 'nav-sub-link active' : 'nav-sub-link'} onClick={() => setMobileOpen(false)}>Permissões</AppLink>
-              ) : null}
-            </div>
-          </div>
+          {collapsed ? '»' : '‹ Recolher menu'}
+        </button>
+        <nav aria-label="Módulos">
+          {groups.map(({ label, items }, index) => {
+            const links = items.filter((i) => i.allowed);
+            if (!links.length) return null;
+            const active = links.some((i) => i.href === currentPath);
+            const open = openGroups[label] ?? (active || index === 0);
+            const id = navId + '-' + index;
+            return (
+              <section key={label}>
+                <button
+                  aria-controls={id}
+                  aria-expanded={open}
+                  title={label}
+                  onClick={() => {
+                    const expand = collapsed && !mobileOpen;
+                    if (expand) toggleCollapsed();
+                    setOpenGroups((prev) => ({ ...prev, [label]: expand || !open }));
+                  }}
+                >
+                  <span>{label}</span>
+                  <b aria-hidden="true">{label[0]}</b>
+                </button>
+                <div id={id} hidden={!open}>
+                  {links.map((item) => (
+                    <AppLink
+                      key={item.href}
+                      href={item.href}
+                      title={item.label}
+                      aria-current={currentPath === item.href ? 'page' : undefined}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {item.label}
+                    </AppLink>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </nav>
-
-        <div className={mobileOpen ? 'sidebar-footer sidebar-footer--open' : 'sidebar-footer'}>
-          <div className="user-chip" title={auth.user?.email ?? ''}>
-            <span className="avatar-dot">{auth.profile?.full_name?.slice(0, 1).toUpperCase() || 'H'}</span>
-            <div>
-              <strong>{auth.profile?.full_name || 'Equipe Hárpia'}</strong>
-              <span>{auth.user?.email}</span>
-            </div>
-          </div>
-          <button className="button button-ghost button-block sidebar-logout" onClick={logout} title="Sair">
-            <span aria-hidden="true">↪</span>
-            <span className="nav-label">Sair</span>
-          </button>
-        </div>
+        <footer>
+          <span>{auth.profile?.full_name || auth.user?.email}</span>
+          <button onClick={logout}>Sair</button>
+        </footer>
       </aside>
       <main className="internal-main">{children}</main>
       <NotificationCenter />

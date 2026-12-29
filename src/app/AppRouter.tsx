@@ -11,7 +11,6 @@ import { InternalShell } from '../shared/components/InternalShell';
 import { IntegratedPublicExperience } from './IntegratedPublicExperience';
 import { ingestPublicLead } from './integrations/publicLeadIngest';
 import {
-  IntegratedAIAgents,
   IntegratedCalendar,
   IntegratedCatalog,
   IntegratedCrm,
@@ -84,9 +83,7 @@ export function AppRouter() {
     } else if (pathname === '/interno/automatize') {
       return <Navigate to="/interno/crm" />;
     } else if (pathname === '/interno/agentes-ia') {
-      page = <IntegratedAIAgents />;
-      permission = undefined;
-      permissions = [PERMISSIONS.AI_VIEW, PERMISSIONS.AI_MANAGE];
+      return <Navigate to="/interno" />;
     } else if (pathname === '/interno/execucoes') {
       page = <IntegratedExecutionLogs />;
       permission = undefined;
