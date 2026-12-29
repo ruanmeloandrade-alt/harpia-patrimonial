@@ -11,6 +11,8 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys';
 import { createDatabaseAuthState } from './authStore.js';
 import { config } from './config.js';
+import { db } from './db.js';
+import { groupJid, saveGroup, saveMessage, saveReaction, sendInteraction, type resolveTarget } from './groupHistory.js';
 import { logger } from './logger.js';
 import {
   downloadOutboundMedia,
@@ -24,6 +26,12 @@ import {
   uploadInboundMedia,
   upsertChannelAccount,
 } from './repository.js';
+
+type ReactionEntry = {
+  key?: { fromMe?: boolean | null; participant?: string | null; remoteJidAlt?: string | null } | null;
+  text?: string | null;
+  senderTimestampMs?: unknown;
+};
 
 type Socket = ReturnType<typeof makeWASocket>;
 
@@ -133,6 +141,49 @@ export class WhatsAppConnector {
   private reconnectTimer: NodeJS.Timeout | null = null;
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private socketGeneration = 0;
+  private channelReady?: Promise<string | undefined>;
+
+  private async historyAccount(socket: Socket) {
+    const id = await this.channelReady;
+    if (!id || socket !== this.socket || this.status !== 'connected') throw Error('Conta do canal indisponível.');
+    return id;
+  }
+
+  async interact(target: Awaited<ReturnType<typeof resolveTarget>>, body: Record<string, unknown>) {
+    const socket = this.socket;
+    if (!socket || target.sessionId !== this.sessionId || await this.historyAccount(socket) !== target.accountId) {
+      throw Error('A conta do canal não corresponde à conversa.');
+    }
+    return sendInteraction(db, target, body, async (to, payload) => (await socket.sendMessage(to, payload))?.key.id || undefined);
+  }
+
+  private async groupNames(socket: Socket, rows: Array<{ id?: string | null; name?: string | null; subject?: string | null }>) {
+    const groups = rows.filter(row => groupJid(row.id || '') && (row.name || row.subject));
+    if (!groups.length) return;
+    const account = await this.historyAccount(socket);
+    for (const row of groups) {
+      if (socket !== this.socket) return;
+      await saveGroup(db, account, row.id!, row.subject || row.name || undefined);
+    }
+  }
+
+  private async receiveReaction(socket: Socket, jid: string, id: string, entry: ReactionEntry, fallback?: number, alt?: string | null) {
+    const thread = groupJid(jid) ? jid : await resolvePnJid(socket, jid, alt, entry.key?.remoteJidAlt);
+    if (!thread || !entry.key || !id) return;
+    const actor = entry.key.participant || '';
+    await saveReaction(db, await this.historyAccount(socket), {
+      thread, externalId: id, actor: actor ? jidNormalizedUser(actor) : '', mine: Boolean(entry.key.fromMe),
+      emoji: entry.text || '', time: Number(entry.senderTimestampMs || fallback || 0),
+    });
+  }
+
+  private async embeddedReactions(socket: Socket, message: WAMessage) {
+    const { remoteJid, id, remoteJidAlt } = message.key;
+    if (!remoteJid || !id) return;
+    for (const entry of message.reactions ?? []) {
+      await this.receiveReaction(socket, remoteJid, id, entry, undefined, remoteJidAlt);
+    }
+  }
 
   snapshot(): ConnectorSnapshot {
     return {
@@ -172,7 +223,10 @@ export class WhatsAppConnector {
         metadata: { conversationId, subject: cleanSubject },
       });
 
-      return { groupId, subject: cleanSubject };
+      const recorded = await this.historyAccount(this.socket)
+        .then(account => saveGroup(db, account, groupId, cleanSubject))
+        .then(() => true, () => false);
+      return { groupId, subject: cleanSubject, recorded };
     } catch (error) {
       await recordIntegrationEvent(this.sessionId, {
         eventType: 'group_create_failed',
@@ -218,6 +272,7 @@ export class WhatsAppConnector {
         generateHighQualityLinkPreview: false,
       });
 
+      this.channelReady = undefined;
       this.socket = socket;
       this.bindSocket(socket, generation);
       return this.snapshot();
@@ -452,11 +507,16 @@ export class WhatsAppConnector {
         this.phoneNumber = phoneNumber || undefined;
 
         if (phoneNumber) {
-          await upsertChannelAccount(this.sessionId, {
+          this.channelReady = upsertChannelAccount(this.sessionId, {
             phoneNumber,
             displayName: socket.user?.name || undefined,
             connectorVersion: 'baileys-7.0.0-rc14',
-          }).catch((error) => logger.error({ error }, 'Falha ao registrar conta do canal.'));
+          }).catch(() => {
+            logger.error('Falha ao registrar conta do canal.');
+            return undefined;
+          });
+          await this.channelReady;
+          if (generation !== this.socketGeneration) return;
         }
 
         const now = new Date().toISOString();
@@ -466,7 +526,7 @@ export class WhatsAppConnector {
           lastHealthAt: now,
           lastEventAt: now,
           lastErrorCode: null,
-          metadata: { qrAvailable: false, disconnectedByUser: false },
+          metadata: { qrAvailable: false, disconnectedByUser: false, autoResume: true },
         });
 
         await recordIntegrationEvent(this.sessionId, {
@@ -548,9 +608,26 @@ export class WhatsAppConnector {
       }).catch(() => undefined);
     });
 
+    const logSyncError = () => logger.warn('Não foi possível registrar uma atualização do WhatsApp.');
+    socket.ev.on('groups.upsert', rows => {
+      if (generation === this.socketGeneration) void this.groupNames(socket, rows).catch(logSyncError);
+    });
+    socket.ev.on('groups.update', rows => {
+      if (generation === this.socketGeneration) void this.groupNames(socket, rows).catch(logSyncError);
+    });
+    socket.ev.on('messages.reaction', async items => {
+      for (const { key, reaction } of items) {
+        if (generation !== this.socketGeneration) return;
+        if (key.remoteJid && key.id) {
+          await this.receiveReaction(socket, key.remoteJid, key.id, reaction, undefined, key.remoteJidAlt).catch(logSyncError);
+        }
+      }
+    });
+
     socket.ev.on('chats.upsert', async (chats) => {
       if (generation !== this.socketGeneration) return;
       this.lastProtocolEventAt = new Date().toISOString();
+      void this.groupNames(socket, chats).catch(logSyncError);
       const candidates = chats
         .filter((chat) => typeof chat.id === 'string' && chat.id && !chat.id.endsWith('@g.us') && !chat.id.endsWith('@newsletter'))
         .slice(0, 250);
@@ -602,7 +679,8 @@ export class WhatsAppConnector {
       if (generation !== this.socketGeneration) return;
 
       this.lastProtocolEventAt = new Date().toISOString();
-      const historyMessages = Array.isArray(event.messages) ? event.messages.slice(0, 1000) : [];
+      void this.groupNames(socket, event.chats || []).catch(logSyncError);
+      const historyMessages = Array.isArray(event.messages) ? event.messages.filter((m, i) => i < 1000 || groupJid(m.key.remoteJid || '')) : [];
       const lidPnMappings = Array.isArray(event.lidPnMappings) ? event.lidPnMappings : [];
       if (lidPnMappings.length > 0) {
         await socket.signalRepository.lidMapping.storeLIDPNMappings(lidPnMappings).catch((error) => {
@@ -627,6 +705,7 @@ export class WhatsAppConnector {
       let failed = 0;
 
       for (const message of historyMessages) {
+        if (generation !== this.socketGeneration) return;
         try {
           await this.handleIncomingMessage(socket, message, 'messaging-history.set');
           ingested += 1;
@@ -684,15 +763,41 @@ export class WhatsAppConnector {
   }
 
   private async handleIncomingMessage(socket: Socket, message: WAMessage, source = 'messages.upsert') {
-    if (!message.message || message.key.fromMe) return;
+    if (!message.message) return;
 
     const remoteJid = message.key.remoteJid;
     const externalMessageId = message.key.id;
     if (!remoteJid || !externalMessageId) return;
-    if (remoteJid === 'status@broadcast' || remoteJid.endsWith('@g.us') || remoteJid.endsWith('@newsletter')) return;
+    if (remoteJid.endsWith('@broadcast') || remoteJid.endsWith('@newsletter')) return;
 
     const normalizedContent = normalizeMessageContent(message.message);
+    const reaction = normalizedContent?.reactionMessage;
+    if (reaction?.key?.id) {
+      await this.receiveReaction(socket, remoteJid, reaction.key.id, {
+        key: message.key, text: reaction.text, senderTimestampMs: reaction.senderTimestampMs,
+      }, Date.parse(timestampFromMessage(message)), message.key.remoteJidAlt);
+      return;
+    }
     const type = classifyMessage(normalizedContent);
+    if (groupJid(remoteJid)) {
+      const kind = normalizedContent?.stickerMessage ? 'sticker' : type;
+      if (!kind) return;
+      const account = await this.historyAccount(socket);
+      const group = await saveGroup(db, account, remoteJid);
+      await saveMessage(db, {
+        session: this.sessionId, group, remote: externalMessageId,
+        mine: Boolean(message.key.fromMe), sender: message.key.participant || message.participant || '',
+        name: message.pushName || undefined, kind, text: extractText(normalizedContent),
+        date: timestampFromMessage(message),
+      });
+      await this.embeddedReactions(socket, message);
+      return;
+    }
+    if (remoteJid.endsWith('@g.us')) return;
+    if (message.key.fromMe) {
+      await this.embeddedReactions(socket, message);
+      return;
+    }
     if (!type) return;
 
     const pnJid = await resolvePnJid(
@@ -783,6 +888,7 @@ export class WhatsAppConnector {
       },
     });
 
+    await this.embeddedReactions(socket, message).catch(() => logger.warn('Falha ao registrar uma reação do histórico.'));
     await recordIntegrationEvent(this.sessionId, {
       eventType: result.duplicate ? 'message_duplicate' : 'message_received',
       success: true,

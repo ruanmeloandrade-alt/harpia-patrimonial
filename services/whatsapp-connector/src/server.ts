@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { config } from './config.js';
 import { WhatsAppConnector } from './connector.js';
+import { db } from './db.js';
+import { recoverSession, resolveTarget } from './groupHistory.js';
 import { logger } from './logger.js';
 import {
   consumeControlNonce,
@@ -142,6 +144,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
       sessionCount: sessions.length,
       qrAvailable: sessions.some((item) => item.qrAvailable),
       controlAuthVersion: 3,
+      capabilities: { groupHistory: true, reactions: true },
     });
     return;
   }
@@ -225,6 +228,23 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
     return;
   }
 
+  if ((url.pathname === '/v1/reaction' || url.pathname === '/v1/group-text') && method === 'POST') {
+    const body = await readJson(request);
+    try {
+      const target = await resolveTarget(db, body, url.pathname === '/v1/reaction' ? 'reaction' : 'group-text');
+      const connector = connectors.get(target.sessionId);
+      if (!connector) {
+        sendJson(response, 409, { ok: false, message: 'Canal desconectado.' });
+        return;
+      }
+      const result = await connector.interact(target, body);
+      sendJson(response, 200, result);
+    } catch {
+      sendJson(response, 409, { ok: false, message: 'Ação sem confirmação. Verifique o canal e atualize a conversa.' });
+    }
+    return;
+  }
+
   if (url.pathname === '/v1/send' && method === 'POST') {
     const body = await readJson(request);
     const conversationId = String(body.conversationId || '').trim();
@@ -299,12 +319,8 @@ async function bootstrapConnectors() {
 
   await Promise.all(known.map(async (row) => {
     const sessionId = String(row.external_account_id || config.sessionId);
-    const metadata = row.metadata && typeof row.metadata === 'object'
-      ? row.metadata as Record<string, unknown>
-      : {};
-    const explicitlyDisconnected = metadata.disconnectedByUser === true;
-
-    if (explicitlyDisconnected) {
+    // Uma publicação nunca deve iniciar o pareamento ou restaurar uma sessão antiga sem consentimento.
+    if (!recoverSession(row)) {
       connectorFor(sessionId);
       return;
     }
