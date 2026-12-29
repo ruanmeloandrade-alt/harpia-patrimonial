@@ -20,7 +20,16 @@ export async function getEvents(from:string,to:string,leads:{id:string;name:stri
     participants:(r.guest_emails??[]).map((email:string)=>({email})),reminderMinutes:r.hp_reminder_minutes??null,
     googleSyncStatus:r.google_sync_status==='not_requested'?'off':r.google_sync_status==='not_connected'?'error':r.google_sync_status
   }));
-  return {events};
+  const plans=await requireSupabase().from('harpia_post_plans').select('*').eq('archived',false).gte('start_at',from).lt('start_at',to).order('start_at');
+  if(!plans.error){
+   for(const plan of plans.data){
+    events.push({id:'editorial:'+plan.id,title:'Post · '+plan.channels.join(' e '),kind:'evento',description:[plan.caption,'Planejamento interno. Publicação automática desativada.'].filter(Boolean).join('\n'),
+     start:plan.start_at,end:new Date(Date.parse(plan.start_at)+1800000).toISOString(),leadId:null,leadName:null,status:'pendente',source:'manual',externalUrl:null,location:null,meetingUrl:null,participants:[],reminderMinutes:null,googleSyncStatus:'off',
+     post:{author:plan.created_by,plan:plan.id,media:plan.media}});
+   }
+   events.sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
+  }
+  return {events,plansFailed:!!plans.error};
 }
 export async function addEvent(p:NewEventPayload,leadId?:string,assignee?:{id:string;name:string}){
   if(!p.title.trim()||!(Date.parse(p.endAt)>Date.parse(p.startAt)))throw new Error('Confira o título e o horário do compromisso.');
@@ -42,6 +51,11 @@ export async function addEvent(p:NewEventPayload,leadId?:string,assignee?:{id:st
   return {googleSyncStatus:p.syncGoogle?'pending':'off',googleSyncError:''};
 }
 export async function removeEvent(id:string) {
+ if(id.startsWith('editorial:')){
+  const {error}=await requireSupabase().from('harpia_post_plans').update({archived:true}).eq('id',id.slice(10)).select('id').single();
+  if(error)throw Error('O planejamento não foi arquivado.');
+  return;
+ }
  const {data,error}=await (requireSupabase() as any).from('calendar_items').delete().eq('id',id).select('id').single();
  if(error||!data)throw new Error('O compromisso não foi excluído.');
 }

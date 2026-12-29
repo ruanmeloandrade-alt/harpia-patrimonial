@@ -36,6 +36,7 @@ export interface EventParticipant {
 }
 
 export interface CalendarEventRow {
+  post?:import('./PostPlanner').PostMedia;
   id: string;
   title: string;
   description: string | null;

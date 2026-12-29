@@ -25,6 +25,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      harpia_post_plans:{
+        Row:{id:string;created_by:string;start_at:string;format:string;caption:string;channels:string[];media:{parts:number;type:string}[];archived:boolean;created_at:string}
+        Insert:{id:string;start_at:string;format:string;caption:string;channels:string[];media:{parts:number;type:string}[]}
+        Update:{archived:boolean}
+        Relationships:[]
+      }
       harpia_inbox_status: {
         Row: {conversation_id:string;closed_at:string|null;labels:string[]}
         Insert: {conversation_id:string;closed_at?:string|null;labels?:string[]}

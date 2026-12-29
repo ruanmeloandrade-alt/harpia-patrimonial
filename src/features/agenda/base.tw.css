@@ -38,3 +38,4 @@
 @theme{--color-card-foreground:#18362a;}
 @source "../crm/SavedAudiences.tsx";
 @source "../inbox/InboxWorkspaceCore.tsx";
+@source "./PostPlanner.tsx";
