@@ -20,7 +20,7 @@ export function AuthCard({ eyebrow, title, description, onSubmit, submitLabel, b
     <main className="auth-page">
       <section className="auth-brand-panel">
         <div>
-          <a className="auth-brand-home" href="/" aria-label="Hárpia Patrimonial, voltar ao site">
+          <a className="auth-brand-home" href="https://harpiapatrimonial.com/" aria-label="Hárpia Patrimonial, voltar ao site">
             <img src="/assets/brand/harpia-original-white.png" alt="Hárpia Patrimonial" width="1638" height="2048" />
           </a>
           <h1>Patrimônio é decisão.</h1>
@@ -37,7 +37,7 @@ export function AuthCard({ eyebrow, title, description, onSubmit, submitLabel, b
           {error ? <div className="alert alert-error">{error}</div> : null}
           {message ? <div className="alert alert-success">{message}</div> : null}
           <button className="button button-primary button-block" type="submit" disabled={busy}>{busy ? 'Aguarde...' : submitLabel}</button>
-          <p className="auth-footer">{footerText} <AppLink href={footerHref}>{footerLabel}</AppLink></p>
+          <p className="auth-footer">{footerText} <AppLink href={footerHref==='/'?'https://harpiapatrimonial.com/':footerHref}>{footerLabel}</AppLink></p>
         </form>
       </section>
     </main>

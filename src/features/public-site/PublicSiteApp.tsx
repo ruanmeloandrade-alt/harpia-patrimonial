@@ -1,3 +1,4 @@
+import {showAdditionalServices,publishedPage} from './routes';
 import { MouseEvent, useEffect, useRef, useState } from 'react';
 import { ClientArea, type ClientProfileView } from '../client-area/ClientArea';
 import {
@@ -303,8 +304,9 @@ export default function PublicSiteApp({ catalog = emptyPublicCatalogReader, auth
   const navigate = (path: string) => {
     const target = new URL(path, window.location.origin);
     const targetPath = normalizeFront02PublicPath(target.pathname);
-    if (targetPath === '/vender' || targetPath === '/alugar') {
-      window.location.assign(`/vender/${target.search}${target.hash}`);
+    const published=publishedPage(targetPath);
+    if(published){
+      window.location.assign(published);
       return;
     }
     const current = `${window.location.pathname}${window.location.search}`;
@@ -347,16 +349,18 @@ export default function PublicSiteApp({ catalog = emptyPublicCatalogReader, auth
   return (
     <div className="harpia-public">
       <header className="public-header">
-        <a className="brand" href="/" onClick={intercept('/')} aria-label="Hárpia Patrimonial - início"><span className="brand-mark">H</span><span><strong>HÁRPIA</strong><small>PATRIMONIAL & CO.</small></span></a>
+        <a className="brand" href="https://harpiapatrimonial.com/" aria-label="Hárpia Patrimonial - início"><span className="brand-mark">H</span><span><strong>HÁRPIA</strong><small>PATRIMONIAL & CO.</small></span></a>
         <nav className="public-nav" aria-label="Navegação principal">
+          {showAdditionalServices&&<>
           <a href="/leiloes" onClick={intercept('/leiloes')}>Leilões</a>
           <a href="/investimentos" onClick={intercept('/investimentos')}>Investimentos</a>
           <a href="/assessoria-juridica" onClick={intercept('/assessoria-juridica')}>Assessoria Jurídica</a>
           <a href="/arquitetura" onClick={intercept('/arquitetura')}>Arquitetura</a>
-          <a href="/vender/">Anunciar Imóvel</a>
-          <a href="/sobre" onClick={intercept('/sobre')}>Sobre</a>
-          <a href="/imoveis" onClick={intercept('/imoveis')}>Empreendimentos</a>
-          <a href={internalAreaHref} onClick={internalAreaHref.startsWith('/') ? intercept(internalAreaHref) : undefined}>Login</a>
+          </>}
+          <a href="https://harpiapatrimonial.com/vender/">Anunciar Imóvel</a>
+          <a href="https://harpiapatrimonial.com/sobre/">Sobre</a>
+          <a href="https://harpiapatrimonial.com/empreendimentos/">Empreendimentos</a>
+          <a href={internalAreaHref}>Login</a>
         </nav>
       </header>
 
@@ -384,7 +388,7 @@ export default function PublicSiteApp({ catalog = emptyPublicCatalogReader, auth
 
       <button className="floating-chat-button" type="button" onClick={() => requestService('Atendimento consultivo')} aria-label="Ser atendido agora">Ser atendido agora!</button>
 
-      <footer className="public-footer"><div><strong>HÁRPIA PATRIMONIAL & CO.</strong><p>Inteligência patrimonial especializada em negócios imobiliários.</p></div><div className="footer-links"><a href="/imoveis" onClick={intercept('/imoveis')}>Imóveis</a><a href="/vender/">Quero vender meu imóvel</a><a href="/alugar/">Quero alugar meu imóvel</a><a href="/cliente" onClick={intercept('/cliente')}>Área do cliente</a></div></footer>
+      <footer className="public-footer"><div><strong>HÁRPIA PATRIMONIAL & CO.</strong><p>Inteligência patrimonial especializada em negócios imobiliários.</p></div><div className="footer-links"><a href="https://harpiapatrimonial.com/empreendimentos/">Imóveis</a><a href="https://harpiapatrimonial.com/vender/">Quero vender meu imóvel</a><a href="https://harpiapatrimonial.com/alugar/">Quero alugar meu imóvel</a><a href="/cliente" onClick={intercept('/cliente')}>Área do cliente</a></div></footer>
 
       {retentionOpen && <RetentionDialog onClose={() => setRetentionOpen(false)} onAccept={() => { setRetentionOpen(false); requestService('Retenção de comprador'); }} />}
     </div>

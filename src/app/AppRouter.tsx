@@ -4,10 +4,10 @@ import { Condominiums } from '../features/condominiums/Condominiums';
 import { ClientRoute, InternalRoute } from '../core/auth/guards';
 import { PERMISSIONS } from '../core/auth/permissions';
 import { Navigate, useAppRouter } from '../core/router/router';
+import { TeamAccess } from '../features/auth/TeamAccess';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RecoverPasswordPage } from '../features/auth/RecoverPasswordPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
-import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
 import { matchesFront02PublicRoute } from '../features/public-site';
 import { FullPageState } from '../shared/components/FullPageState';
 import { InternalShell } from '../shared/components/InternalShell';
@@ -61,7 +61,7 @@ export function AppRouter() {
     );
   }
   if (pathname === '/recuperar-senha') return <RecoverPasswordPage />;
-  if (pathname === '/nova-senha') return <ResetPasswordPage />;
+  if (pathname === '/nova-senha') return <TeamAccess recovery />;
   if (pathname === '/conta') {
     return (
       <ClientRoute>
@@ -70,7 +70,8 @@ export function AppRouter() {
     );
   }
   if (pathname === '/sistema') return <Navigate to="/interno" />;
-  if (pathname === '/interno/entrar') return <LoginPage internal />;
+  if (pathname === '/interno/entrar') return <TeamAccess />;
+  if(pathname==='/cliente')return <ClientRoute><IntegratedPublicExperience /></ClientRoute>;
   if (matchesFront02PublicRoute(pathname)) return <IntegratedPublicExperience />;
 
   if (pathname.startsWith('/interno')) {

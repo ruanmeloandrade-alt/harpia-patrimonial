@@ -2,7 +2,7 @@
 // remain compatible with the existing /interno/* bookmarks.
 const routes = new Map<string,string>([
   ['/interno','/dashboard'],
-  ['/interno/entrar','/login'],
+  ['/interno/entrar','/auth'],
   ['/interno/calendario','/calendario'],
   ['/interno/crm','/crm/funis-de-venda'],
   ['/interno/inbox','/inbox/leads'],
@@ -16,7 +16,7 @@ const routes = new Map<string,string>([
 ]);
 const aliases=new Map([...routes].map(([a,b])=>[b,a]));
 aliases.set('/inbox','/interno/inbox');
-aliases.set('/auth','/interno/entrar');
+aliases.set('/login','/interno/entrar');
 
 export function internalPath(pathname:string) {
   const key=pathname.replace(/\/+$/,'');

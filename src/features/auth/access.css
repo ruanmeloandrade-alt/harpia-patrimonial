@@ -1,0 +1,19 @@
+.fluxo-access {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1.25rem;
+  color: #17372b;
+  background: #f6f5ef;
+}
+.fluxo-access-form { width: min(100%, 19rem); }
+.fluxo-access-form h1 { margin-bottom: 1.5rem; text-align: center; font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; }
+.fluxo-access-form input { min-height: 2.75rem; background: #fff; border-color: #b4c5b9; color: #17372b; }
+.fluxo-access-form button[type="submit"] { min-height: 2.75rem; background: #174c3a; color: white; }
+.fluxo-access-form button[type="submit"]:hover { background: #103526; }
+.fluxo-access-form a { color: #174c3a; }
+.fluxo-access-form [role="alert"] { color: #9b243f; }
+.fluxo-access-form img { filter: brightness(0) saturate(100%) invert(23%) sepia(24%) saturate(924%) hue-rotate(106deg) brightness(92%); }
+.fluxo-access-form {min-width:0}
+.fluxo-access-form input {font-size:16px}
+.fluxo-access-form [role="status"] {overflow-wrap:anywhere}

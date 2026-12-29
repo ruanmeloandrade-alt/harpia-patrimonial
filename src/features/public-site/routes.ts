@@ -36,3 +36,14 @@ export function matchesFront02PublicRoute(pathname: string) {
 export function emitFront02LocationChange() {
   window.dispatchEvent(new CustomEvent(FRONT02_LOCATION_EVENT));
 }
+
+// A solicitação de visibilidade não remove os módulos nem o conteúdo associado.
+export const showAdditionalServices=false;
+export function publishedPage(path:string){
+  switch(path){
+    case '/':return 'https://harpiapatrimonial.com/';
+    case '/imoveis':case '/empreendimentos':return 'https://harpiapatrimonial.com/empreendimentos/';
+    case '/sobre':case '/vender':case '/alugar':return 'https://harpiapatrimonial.com'+path+'/';
+    default:return null;
+  }
+}

@@ -163,13 +163,13 @@ Extração de elementos JSX e componentes importados. Controle com mesmo texto i
 
 ### Login
 
-Na referência, 7 controles e 0 diálogos no código. Na Hárpia, 3 controles e 0 diálogos nos arquivos correspondentes.
+Na referência, 7 controles e 0 diálogos no código. Na Hárpia, 9 controles e 0 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
 | Confirmar e continuar | SlimSessionGate.tsx:99 | Conferir |
 | Solicitar novo link | auth.tsx:143 | Conferir |
-| Voltar ao login | auth.tsx:149 | Conferir |
+| Voltar ao login | auth.tsx:149 | TeamAccess.tsx:68 |
 
 ### Dashboard
 

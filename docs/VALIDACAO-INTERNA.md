@@ -1,6 +1,6 @@
 # Hárpia — validação do sistema interno
 
-Corte de 29/12/2026. A versão do CRM na Railway é privada, com publicação separada do site público. A entrada pública continua apontando para o sistema anterior. Não liberar a troca até a validação das diferenças abaixo.
+Corte de 29/12/2026. A [entrada da equipe na Railway](https://harpia-crm-production.up.railway.app/auth) está acessível pela internet e exige autenticação para o painel. O endereço institucional continua apontando para o sistema anterior. Não liberar a troca até a validação das diferenças abaixo.
 
 ## Cobertura
 
@@ -8,7 +8,7 @@ O [mapa de rotas e ações](MAPA-ROTAS-E-ACOES.md) separa a árvore de rotas ger
 
 | Área | Verificação efetuada | Pendência de aceite |
 |---|---|---|
-| Acesso e navegação | Sessão interna da Hárpia, menu, rotas diretas e retorno de erro sem autenticação na API protegida | Nova sessão pela entrada pública definitiva e conta comum de cliente após a troca |
+| Acesso e navegação | Sessão interna local da Hárpia, menu, rotas diretas, formulário da referência com identidade Hárpia e HTTP 401 na API protegida de produção | Nova sessão pela entrada pública definitiva e conta comum de cliente após a troca |
 | Dashboard | Seleção de período, sincronização, exportação e edição. Comparativo local criado, recarregado, alterado de barras para pizza e removido. Abertura de Perfil e Dados, Funil, Financeiro e WhatsApp em Detalhar Leads | Regras avançadas de personalização por fonte e painel |
 | Pipeline | Seleção de funil, abertura de novo funil, novo cliente, etapa e gestor do CRM. Catálogo de 12 gatilhos, busca e abertura de Criar tarefa com cancelamento | Editor de condições e períodos validado sem salvar. Falta executar e conferir cada ação com seus efeitos no servidor |
 | Clientes | Abertura da lista, formulário de cliente e duplicatas | Operações destrutivas e mesclagem não executadas |
@@ -28,7 +28,7 @@ O cálculo local de atraso usa juros simples e mês de 30 dias. O reajuste anual
 - A fonte do CRM é o repositório da Hárpia no branch `migration/harpia-lf3-20261229`. O serviço `harpia-crm` usa o projeto Hárpia na Railway. O conector `harpia-patrimonial` continua separado, com WhatsApp Web via Baileys. A abertura do painel só lista sessões. Sem pareamento ou envio.
 - O servidor limita a conexão da aplicação ao Supabase da Hárpia. Autenticação, permissões, Storage, funções e banco pertencem a esse projeto. As rotas em comum com a referência descrevem a navegação. Não há compartilhamento de usuários, arquivos ou integrações.
 - Restauração lógica local em PostgreSQL compatível 17.5 a partir de captura protegida pelo usuário do Windows. Conferidos 96 tabelas, 28.098 registros, 211 chaves, 90 chaves estrangeiras, 180 verificações, 179 políticas, 7 usuários, 7 identidades, 7 perfis, 196 objetos em 6 buckets e fontes de 32 funções. Sem divergência de linhas ou de identidades. Sem disparo de tarefas externas. Esse ensaio não inicia o servidor de autenticação, nem executa as funções externas restauradas.
-- Para reversão da aplicação, retornar o serviço privado ao deploy anterior confirmado na Railway. O site e o conector permanecem independentes. A migração do WhatsApp corrige a escolha de número na função de preparação de conversa. A versão anterior foi preservada em [SQL de retorno](rollback/harpia_whatsapp_origem.sql) e validada em banco isolado. As demais alterações acrescentam estruturas à base existente. Não remover tabelas em uso nem sobrescrever produção com a cópia. O pacote de retorno do site corresponde ao commit `222fb310c22a0a7ca97e7832e4a8f02c47880f8b` e teve 193 arquivos conferidos.
+- Para reversão da aplicação, retornar o serviço harpia-crm ao deploy anterior confirmado na Railway. O site e o conector permanecem independentes. A migração do WhatsApp corrige a escolha de número na função de preparação de conversa. A versão anterior foi preservada em [SQL de retorno](rollback/harpia_whatsapp_origem.sql) e validada em banco isolado. As demais alterações acrescentam estruturas à base existente. Não remover tabelas em uso nem sobrescrever produção com a cópia. O pacote de retorno do site corresponde ao commit `222fb310c22a0a7ca97e7832e4a8f02c47880f8b` e teve 193 arquivos conferidos.
 
 ## Atendimento e campanhas
 
@@ -50,3 +50,9 @@ A suíte de 24 testes cobre vínculos do editor, simulação, anexos, gatilhos, 
 - A função `automation-event-worker` da Hárpia foi atualizada de v12 para v13. A versão baixada após publicação corresponde ao código local. A política de autenticação foi preservada. A fila e a coleção de automações estavam vazias antes da publicação. O teste das regras usou entradas sintéticas na função de correspondência, sem invocar o processamento de produção.
 - As condições são cumulativas. Períodos válidos são alternativos e admitem passagem da meia-noite. Regras novas usam os dados cadastrais da Hárpia. Horários personalizados usam o fuso da organização. A valoração usa o campo de valor do lead. As fontes na lista correspondem às origens existentes nos cadastros.
 - Para reversão, o código anterior do worker corresponde ao arquivo `supabase/functions/automation-event-worker/index.ts` do commit `88e8f8e218ffdf8c00ec61a475bbc314f55403f5`. Preservar a política de autenticação original ao reimplantar. O mecanismo de compatibilidade bloqueia no worker antigo os gatilhos com regras novas para evitar disparos sem filtro. Reativar a versão compatível antes de reabrir a edição desses gatilhos.
+
+## Entrada independente na Railway
+
+O domínio gerado pela Railway pertence ao serviço `harpia-crm` no ambiente de produção. A publicação não altera o DNS do domínio institucional, a titularidade ou a configuração do conector. A rota de saúde é [/healthz](https://harpia-crm-production.up.railway.app/healthz). Os acessos sem sessão ao painel levam ao login. Os endereços da interface que respondem com HTML não comprovam a autorização nem o funcionamento de cada ação. A sessão autenticada de verificação local e uma sessão de produção no novo domínio são independentes.
+
+O cartão de acesso, os campos e a exibição de senha usam os componentes da referência com a identidade da Hárpia. O ensaio de login sem credenciais conferiu a navegação entre acesso e recuperação sem solicitar e-mail. O botão de retorno leva ao site institucional. A área do cliente tem rota própria protegida. O menu mantém os quatro serviços ocultos e direciona Empreendimentos ao catálogo publicado. Não houve alteração das senhas nem cadastro em nome de terceiros.

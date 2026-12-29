@@ -53,3 +53,6 @@
 @source "../salesbot/BuilderControls.tsx";
 @source "../inbox/InboxMedia.tsx";
 @source "../crm/StageFilters.tsx";
+@source "../auth/AccessCard.tsx";
+@source "../auth/PasswordInput.tsx";
+@source "../auth/TeamAccess.tsx";

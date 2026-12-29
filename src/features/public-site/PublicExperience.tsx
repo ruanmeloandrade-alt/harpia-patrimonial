@@ -1,3 +1,4 @@
+import {showAdditionalServices,publishedPage} from './routes';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import PublicSiteApp, {
   type PublicAuthBridge,
@@ -29,12 +30,14 @@ interface PublicExperienceProps {
 
 const navigation = [
   { label: 'Início', path: '/' },
-  { label: 'Imóveis', path: '/imoveis' },
+  { label: 'Empreendimentos', path: '/imoveis' },
   { label: 'Sobre', path: '/sobre' },
+  ...(showAdditionalServices?[
   { label: 'Investimentos', path: '/investimentos' },
   { label: 'Leilões', path: '/leiloes' },
   { label: 'Assessoria Jurídica', path: '/assessoria-juridica' },
   { label: 'Arquitetura', path: '/arquitetura' },
+  ]:[]),
   { label: 'Área do cliente', path: '/cliente' },
 ];
 
@@ -108,8 +111,9 @@ function metadataForPath(path: string) {
 function navigatePublic(path: string) {
   const target = new URL(path, window.location.origin);
   const targetPath = normalizeFront02PublicPath(target.pathname);
-  if (targetPath === '/vender' || targetPath === '/alugar') {
-    window.location.assign(`/vender/${target.search}${target.hash}`);
+  const published=publishedPage(targetPath);
+    if(published){
+      window.location.assign(published);
     return;
   }
   window.history.pushState({}, '', path);

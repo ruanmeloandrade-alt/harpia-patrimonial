@@ -87,7 +87,7 @@ app.get(['/pedidos','/crm/estoque','/crm/produtos'],(_,res)=>res.redirect(302,'/
 app.get('/inbox',(_,res)=>res.redirect(302,'/inbox/leads'));
 app.use(express.static(dist,{index:false,redirect:false,dotfiles:'deny'}));
 app.get(/.*/,(req,res)=>{
- if(/^\/interno(?:\/|$)/.test(internalPath(req.path))||/^\/(?:sistema|entrar|cadastro|conta|nova-senha|recuperar-senha)\/?$/.test(req.path))return res.type('html').send(index);
+ if(/^\/interno(?:\/|$)/.test(internalPath(req.path))||/^\/(?:sistema|entrar|cadastro|cliente|conta|nova-senha|recuperar-senha)\/?$/.test(req.path))return res.type('html').send(index);
  if(/^\/(?:empreendimentos|imoveis|contato|alugar|vender)\/?$/.test(req.path))return res.redirect(302,'https://harpiapatrimonial.com'+req.originalUrl);
  return res.status(404).type('text').send('Endereço não encontrado.');
 });

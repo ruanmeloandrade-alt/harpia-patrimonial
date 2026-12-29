@@ -10,7 +10,7 @@ export function ClientRoute({ children }: PropsWithChildren) {
   if (!auth.isAuthenticated) return <Navigate to="/entrar" />;
   if (!auth.profile) return <FullPageState title="Carregando perfil" />;
   if (auth.profile.account_type === 'internal') return <Navigate to="/interno" />;
-  if (!auth.profile.is_active) return <FullPageState eyebrow="CONTA INATIVA" title="Seu acesso está temporariamente indisponível" description="Entre em contato com a Hárpia para verificar sua conta." actionHref="/" actionLabel="Voltar ao site" />;
+  if (!auth.profile.is_active) return <FullPageState eyebrow="CONTA INATIVA" title="Seu acesso está temporariamente indisponível" description="Entre em contato com a Hárpia para verificar sua conta." actionHref="https://harpiapatrimonial.com/" actionLabel="Voltar ao site" />;
   return <>{children}</>;
 }
 
