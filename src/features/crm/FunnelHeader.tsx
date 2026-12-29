@@ -1,3 +1,4 @@
+import {funnelTotals} from './funnelTotals';
 import { useState, useRef, useEffect } from "react";
 import { QueryClient,QueryClientProvider } from "@tanstack/react-query";
 import { Plus, Search, ChevronDown, ChevronUp, UserPlus, Zap, Route as PipelinePathIcon, Trash2, Copy, Check, X } from "lucide-react";
@@ -13,12 +14,15 @@ type Props={
  onRename:(id:string,name:string)=>void;onCreate:()=>void;onDelete:(id:string)=>void;
  canManage:boolean; view:"kanban"|"list"; setView:(v:"kanban"|"list")=>void;
  query:string;setQuery:(q:string)=>void;order:string;setOrder:(order:string)=>void;
+ stageAtOpen:string;setStageAtOpen:(stage:string)=>void;
  openNewLead:()=>void;enterAutomatize:()=>void;editing:boolean;onDuplicate:()=>void;onExit:()=>void
 };
 export function FunnelHeader(props:Props){
  const [client]=useState(()=>new QueryClient({defaultOptions:{queries:{retry:1}}}));
  const {funnels,funnelId,setFunnelId,canManage,view,setView,query,setQuery,openNewLead,enterAutomatize,order,setOrder}=props;
  const funnel=funnels.find(f=>f.id===funnelId);
+ const summary=funnelTotals(funnel?.stages??[]);
+ const formatBRL=(n:number)=>n.toLocaleString("pt-BR",{currency:"BRL",style:"currency"});
  return <QueryClientProvider client={client}><div className="hp-agenda hp-funnel">
 <div className="fluxo-funnel-header border-b border-border bg-card">
  <div className="px-5 py-2.5 flex flex-wrap items-center gap-2">
@@ -31,8 +35,18 @@ export function FunnelHeader(props:Props){
  <FunnelSelector funnels={funnels} currentId={funnelId||""} onChange={setFunnelId}
  editable={props.editing&&canManage} onRename={props.onRename} onCreate={canManage?props.onCreate:undefined}
  onDelete={canManage?props.onDelete:undefined}/>
+<div className="hidden md:flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+ <span className="font-semibold text-foreground">{summary.total}</span> leads
+ <span className="text-muted-foreground/40">·</span>
+ <span className="font-semibold text-foreground">{summary.abertas}</span> abertas
+ <span className="text-muted-foreground/40">·</span>
+ <span className="font-semibold text-foreground">{formatBRL(summary.valorAbertas)}</span> em aberto
+ {props.editing && (
+ <span className="ml-2 text-primary font-semibold">· edição do funil</span>
+ )}
+ </div>
  <div className="flex-1"/>
- {!props.editing?<><div className="flex flex-wrap items-center gap-2">
+ {!props.editing?<>
 <div className="relative">
  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
  <Input
@@ -44,6 +58,13 @@ export function FunnelHeader(props:Props){
  </div>
 
  <label className="inline-flex items-center gap-1 text-xs">Ordenar<select aria-label="Ordenar leads" className="h-8 rounded border bg-background px-2" value={order} onChange={e=>setOrder(e.target.value)}><option value="recent">Mais recentes</option><option value="old">Mais antigos</option><option value="contact">Última mensagem recebida</option></select></label>
+ <label className="inline-flex items-center gap-1 text-xs">Abrir em
+   <select aria-label="Abrir em" className="h-8 max-w-40 rounded border bg-background px-2" value={props.stageAtOpen} onChange={e=>props.setStageAtOpen(e.target.value)}>
+    <option value="">Primeira etapa</option>
+    {funnel?.stages.slice().sort((a,b)=>a.position-b.position).map(stage=><option value={stage.id} key={stage.id}>{stage.name}</option>)}
+   </select>
+ </label>
+ <div className="flex items-center gap-2 max-sm:flex-wrap">
  <div role="group" aria-label="Visualização do Pipeline" className="inline-flex gap-1">
         {(["kanban", "list"] as const).map(option => (
           <Button key={option} size="sm" variant={view === option ? "default" : "outline"}

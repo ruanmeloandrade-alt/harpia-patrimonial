@@ -2947,3 +2947,15 @@
 .workspace:has(:global(.hp-funnel)){padding:16px;min-height:100dvh}.crmPro:has(:global(.hp-funnel)){grid-template-rows:auto 1fr;align-content:start;gap:12px}.crmPro :global(.hp-funnel h1){font-size:1.3rem;font-weight:750}.crmPro :global(.hp-funnel button){justify-content:center}@media(max-width:720px){.workspace:has(:global(.hp-funnel)){padding:0}.crmPro :global(.hp-funnel input){max-width:calc(100vw - 42px)}}
 
 .crmPro :global(.hp-funnel button.text-xs),.crmPro :global(.hp-funnel input.text-xs){font-size:12px;font-weight:500}.crmPro :global(.hp-funnel button.rounded-md){border-radius:12px}.crmPro :global(.hp-funnel .fluxo-funnel-header){padding-block:2px}.crmPro :global(.hp-funnel .fluxo-funnel-header select){font-size:12px}.crmPro :global(.hp-funnel button svg){flex-shrink:0}
+.workspace:has(:global(.hp-funnel)){padding:0;min-width:0}
+.crmPro:has(:global(.hp-funnel)){grid-template-columns:minmax(0,1fr);gap:0}
+.crmPro :global(.hp-funnel .fluxo-funnel-header){padding:16px}
+.crmPro :global(.hp-funnel .fluxo-funnel-header select){max-width:100%}
+.crmPro :global(.hp-funnel .fluxo-funnel-header select.max-w-40){max-width:10rem}
+.crmPro :global(.hp-funnel .fluxo-funnel-header input){min-width:0;max-width:100%}
+@media(max-width:720px){
+ .crmPro :global(.hp-funnel .fluxo-funnel-header){padding:6px 0}
+ .crmPro :global(.hp-funnel .fluxo-funnel-header label){max-width:100%;min-width:0}
+ .crmPro :global(.hp-funnel .fluxo-funnel-header select){min-width:0}
+ .crmPro :global(.hp-funnel .fluxo-funnel-header>div>div){max-width:100%;flex-wrap:wrap}
+}

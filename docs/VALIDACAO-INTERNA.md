@@ -10,7 +10,7 @@ O [mapa de rotas e ações](MAPA-ROTAS-E-ACOES.md) separa a árvore de rotas ger
 |---|---|---|
 | Acesso e navegação | Sessão interna local da Hárpia, menu, rotas diretas, formulário da referência com identidade Hárpia e HTTP 401 na API protegida de produção | Nova sessão pela entrada pública definitiva e conta comum de cliente após a troca |
 | Dashboard | Seleção de período, sincronização, exportação e edição. Comparativo local criado, recarregado, alterado de barras para pizza e removido. Abertura de Perfil e Dados, Funil, Financeiro e WhatsApp em Detalhar Leads | Regras avançadas de personalização por fonte e painel |
-| Pipeline | Seleção de funil, abertura de novo funil, novo cliente, etapa e gestor do CRM. Catálogo de 12 gatilhos, busca e abertura de Criar tarefa com cancelamento | Editor de condições e períodos validado sem salvar. Falta executar e conferir cada ação com seus efeitos no servidor |
+| Pipeline | Seleção de funil, indicadores de leads e valores em aberto, escolha de etapa inicial por operador e abertura de novo funil, novo cliente, etapa e gestor do CRM. Catálogo de 12 gatilhos, busca e abertura de Criar tarefa com cancelamento | Editor de condições e períodos validado sem salvar. Falta executar e conferir cada ação com seus efeitos no servidor |
 | Clientes | Abertura da lista, formulário de cliente e duplicatas | Operações destrutivas e mesclagem não executadas |
 | Salesbot | Central, busca, importação, criação, colunas de execução e seletor de 11 blocos no código. Editor com zoom, mapa, copiar, colar, excluir e simulador interativo conferidos em navegador com fluxo fictício em memória | Editor completo, gatilhos e execução completa com equivalência à referência |
 | Inbox | Abas, seleção em massa, fechar selecionadas, nova conversa e abrir e fechar seletor de emojis. Leitura, etiquetas e fechamento no banco isolado | Gaveta, reações e agrupamentos. Sem envio real. Ciclo de anexos depende de mídia de teste |
@@ -42,7 +42,7 @@ O simulador conserva a tela de telefone da referência, com os tipos de bloco da
 
 O código de anexos conserva o caminho e o bucket na leitura e na escrita. A abertura de uma mídia armazenada usa a sessão atual e o bucket privado da Hárpia, inclusive quando um link histórico expirou. Há seletor de emoji, descarte de gravação, reprodução de áudio, imagem ampliada e opção de tentar novamente. A consulta agregada encontrou zero anexos no banco. Não foi enviado arquivo ao serviço real. Os testes locais verificaram a recuperação do caminho e a recusa de outros projetos ou buckets.
 
-A suíte de 24 testes cobre vínculos do editor, simulação, anexos, gatilhos, campanhas e cálculos imobiliários. O teste do simulador é independente da verificação de execução do servidor e do WhatsApp.
+A suíte de 26 testes cobre vínculos do editor, simulação, anexos, gatilhos, campanhas e cálculos imobiliários. O teste do simulador é independente da verificação de execução do servidor e do WhatsApp.
 
 ## Regras por etapa
 
@@ -56,3 +56,7 @@ A suíte de 24 testes cobre vínculos do editor, simulação, anexos, gatilhos, 
 O domínio gerado pela Railway pertence ao serviço `harpia-crm` no ambiente de produção. A publicação não altera o DNS do domínio institucional, a titularidade ou a configuração do conector. A rota de saúde é [/healthz](https://harpia-crm-production.up.railway.app/healthz). Os acessos sem sessão ao painel levam ao login. Os endereços da interface que respondem com HTML não comprovam a autorização nem o funcionamento de cada ação. A sessão autenticada de verificação local e uma sessão de produção no novo domínio são independentes.
 
 O cartão de acesso, os campos e a exibição de senha usam os componentes da referência com a identidade da Hárpia. O ensaio de login sem credenciais conferiu a navegação entre acesso e recuperação sem solicitar e-mail. O botão de retorno leva ao site institucional. A área do cliente tem rota própria protegida. O menu mantém os quatro serviços ocultos e direciona Empreendimentos ao catálogo publicado. Não houve alteração das senhas nem cadastro em nome de terceiros.
+
+## Cabeçalho do funil
+
+A comparação com a referência aberta identificou a falta dos totais e do seletor “Abrir em”. Na Hárpia, a sessão autenticada local exibiu os três indicadores e o seletor. A escolha da última opção persistiu ao recarregar. A seleção foi devolvida a “Primeira etapa” e conferida novamente após recarregar. A preferência é local ao navegador, por operador e funil. Valores e etapas são da própria Hárpia. As larguras dos controles variam com o conteúdo de cada organização.

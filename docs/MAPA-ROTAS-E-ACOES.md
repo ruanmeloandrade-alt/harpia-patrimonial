@@ -274,8 +274,8 @@ Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 107 controle
 | Sem tags | StageTriggerConfigPopover.tsx:437 | StageFilters.tsx:54 |
 | Remover período | StageTriggerConfigPopover.tsx:517 | StageFilters.tsx:86 |
 | Adicionar período | StageTriggerConfigPopover.tsx:564 | StageFilters.tsx:133 |
-| Editar | StageTriggerConfigPopover.tsx:598 | CrmWorkspaceCore.tsx:640 |
-| Criar | StageTriggerConfigPopover.tsx:616 | CrmWorkspaceCore.tsx:1057 |
+| Editar | StageTriggerConfigPopover.tsx:598 | CrmWorkspaceCore.tsx:670 |
+| Criar | StageTriggerConfigPopover.tsx:616 | CrmWorkspaceCore.tsx:1087 |
 | Cancelar | StageTriggerConfigPopover.tsx:685 | FunnelDialogs.tsx:31 |
 | Remover gatilho | StageTriggerConfigPopover.tsx:692 | Conferir |
 | Tarefas do cliente | LeadCalendarTasks.tsx:39 | Conferir |
@@ -297,7 +297,7 @@ Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 107 controle
 | Tentar novamente | InboxPage.legacy.tsx:1542 | Conferir |
 | Todos | InboxPage.legacy.tsx:1748 | Conferir |
 | Todas as etiquetas | InboxPage.legacy.tsx:1793 | Conferir |
-| Voltar | InboxPage.legacy.tsx:2921 | FunnelHeader.tsx:74 |
+| Voltar | InboxPage.legacy.tsx:2921 | FunnelHeader.tsx:95 |
 | Abrir conversa no WhatsApp Web/Desktop | InboxPage.legacy.tsx:2965 | Conferir |
 | Marcar resolvido | InboxPage.legacy.tsx:2984 | Conferir |
 | Fechar busca | InboxPage.legacy.tsx:3035 | Conferir |
@@ -325,28 +325,28 @@ Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 107 controle
 | Conversa | SlimFunnelLeadDrawer.tsx:208 | Conferir |
 | Dados do cliente | SlimFunnelLeadDrawer.tsx:209 | Conferir |
 | Fontes vinculadas a este funil | FunnelSourcesPopover.tsx:68 | Conferir |
-| Novo cliente | crm.funis-de-venda.legacy.tsx:1260 | FunnelHeader.tsx:55 |
-| Automações | crm.funis-de-venda.legacy.tsx:1269 | FunnelHeader.tsx:64 |
+| Novo cliente | crm.funis-de-venda.legacy.tsx:1260 | FunnelHeader.tsx:76 |
+| Automações | crm.funis-de-venda.legacy.tsx:1269 | FunnelHeader.tsx:85 |
 | Cores | crm.funis-de-venda.legacy.tsx:1294 | Conferir |
 | Mover etapa | crm.funis-de-venda.legacy.tsx:1331 | Conferir |
-| Excluir | crm.funis-de-venda.legacy.tsx:1339 | CrmWorkspaceCore.tsx:641 |
+| Excluir | crm.funis-de-venda.legacy.tsx:1339 | CrmWorkspaceCore.tsx:671 |
 | Desmarcar todos | crm.funis-de-venda.legacy.tsx:1361 | Conferir |
 | Novo lead | crm.funis-de-venda.legacy.tsx:1572 | FunnelDialogs.tsx:56 |
 | Edição rápida | crm.funis-de-venda.legacy.tsx:1921 | Conferir |
 | Excluir card | crm.funis-de-venda.legacy.tsx:2060 | Conferir |
 | Duplicar card | crm.funis-de-venda.legacy.tsx:2076 | Conferir |
 | Criar funil padrão | crm.funis-de-venda.legacy.tsx:2131 | Conferir |
-| Adicionar novo funil | crm.funis-de-venda.legacy.tsx:2202 | FunnelHeader.tsx:121 |
-| Trocar de funil | crm.funis-de-venda.legacy.tsx:2216 | FunnelHeader.tsx:135 |
-| Mover funil para cima | crm.funis-de-venda.legacy.tsx:2236 | FunnelHeader.tsx:155 |
-| Mover funil para baixo | crm.funis-de-venda.legacy.tsx:2262 | FunnelHeader.tsx:181 |
-| Excluir funil | crm.funis-de-venda.legacy.tsx:2284 | CrmWorkspaceCore.tsx:500 |
+| Adicionar novo funil | crm.funis-de-venda.legacy.tsx:2202 | FunnelHeader.tsx:142 |
+| Trocar de funil | crm.funis-de-venda.legacy.tsx:2216 | FunnelHeader.tsx:156 |
+| Mover funil para cima | crm.funis-de-venda.legacy.tsx:2236 | FunnelHeader.tsx:176 |
+| Mover funil para baixo | crm.funis-de-venda.legacy.tsx:2262 | FunnelHeader.tsx:202 |
+| Excluir funil | crm.funis-de-venda.legacy.tsx:2284 | CrmWorkspaceCore.tsx:530 |
 | Sem cor | crm.funis-de-venda.legacy.tsx:2533 | Conferir |
 | Inserir nova etapa aqui | crm.funis-de-venda.legacy.tsx:2656 | Conferir |
 | Adicionar nova etapa no final | crm.funis-de-venda.legacy.tsx:2705 | Conferir |
 | Trocar cor | crm.funis-de-venda.legacy.tsx:2970 | Conferir |
 | Ações em massa para esta etapa | crm.funis-de-venda.legacy.tsx:3014 | Conferir |
-| Excluir etapa | crm.funis-de-venda.legacy.tsx:3031 | CrmWorkspaceCore.tsx:566 |
+| Excluir etapa | crm.funis-de-venda.legacy.tsx:3031 | CrmWorkspaceCore.tsx:596 |
 | Dica | crm.funis-de-venda.legacy.tsx:3043 | Conferir |
 | Salvar dica | crm.funis-de-venda.legacy.tsx:3083 | Conferir |
 | Adicionar gatilho | crm.funis-de-venda.legacy.tsx:3186 | PipelineTriggerPicker.tsx:51 |

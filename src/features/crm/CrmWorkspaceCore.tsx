@@ -1,3 +1,5 @@
+import {useAuth} from '../../core/auth/AuthProvider';
+import {openingStage} from './funnelTotals';
 import {prepareStageFilters} from '../automations/stageRules';
 import {NewPipelineDialog,NewLeadDialog} from './FunnelDialogs';
 import { FunnelHeader } from './FunnelHeader';
@@ -187,6 +189,33 @@ export function CrmWorkspace({
   });
   const selectedPipeline = state.pipelines.find((pipeline) => pipeline.id === selectedPipelineId);
   const stages = selectedPipeline ? service.getStages(selectedPipeline.id) : [];
+  const operator=useAuth().user?.id;
+  const boardRef=useRef<HTMLDivElement>(null);
+  const prefsKey=operator&&selectedPipeline?'harpia:stage:'+operator+':'+selectedPipeline.id:'';
+  const [stagePref,setStagePref]=useState({key:'',id:''});
+  const stageIds=stages.map(s=>s.id);
+  const stageAtOpen=openingStage(stageIds,stagePref.key===prefsKey?stagePref.id:null);
+  const setStageAtOpen=(id:string)=>{
+    if(!prefsKey)return;
+    const next=openingStage(stageIds,id);
+    setStagePref({key:prefsKey,id:next});
+    try{if(next)localStorage.setItem(prefsKey,next);else localStorage.removeItem(prefsKey)}catch{setFeedback('Esta preferência vale apenas durante a sessão.')}
+  };
+  useEffect(()=>{
+    let id='';
+    try{if(prefsKey)id=localStorage.getItem(prefsKey)||''}catch{ /* preferência apenas na sessão */ }
+    setStagePref({key:prefsKey,id});
+  },[prefsKey]);
+  useEffect(()=>{
+    const board=boardRef.current;
+    if(!board||stagePref.key!==prefsKey)return;
+    const frame=requestAnimationFrame(()=>{
+      const col=Array.from(board.querySelectorAll<HTMLElement>('[data-stage-id]')).find(el=>el.dataset.stageId===stageAtOpen);
+      const left=col?col.getBoundingClientRect().left-board.getBoundingClientRect().left+board.scrollLeft:0;
+      board.scrollTo({left:Math.max(0,left),behavior:'instant'});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[prefsKey,stageAtOpen,stagePref.key,view,automationOpen,stageIds.length]);
   const selectedLead = state.leads.find((lead) => lead.id === selectedLeadId);
   const pipelineTriggers = useMemo(
     () => selectedPipeline ? listPipelineAutomations(selectedPipeline.id) : [],
@@ -473,6 +502,7 @@ export function CrmWorkspace({
     <section className={styles.workspace} aria-label="Funis de vendas Hárpia">
       <div className={styles.crmPro}>
         <FunnelHeader
+          stageAtOpen={stageAtOpen} setStageAtOpen={setStageAtOpen}
           funnels={state.pipelines.map(p=>({...p,stages:state.stages.filter(s=>s.pipelineId===p.id).map(s=>({...s,leads:state.leads.filter(l=>l.stageId===s.id&&l.pipelineId===p.id)}))}))}
           funnelId={selectedPipelineId} setFunnelId={id=>{setSelectedPipelineId(id);setSelectedLeadId(undefined);setAutomationOpen(false);}}
           onCreate={()=>setPipelineModalOpen(true)}
@@ -512,7 +542,7 @@ export function CrmWorkspace({
               <ListBoard stages={stages} leads={visible.filter(l=>l.pipelineId===selectedPipeline.id)}
                 assignees={assignees} onLeadClick={lead=>setSelectedLeadId(lead.id)}
                 onMove={canManage ? (lead,stageId)=>run(()=>service.moveLead(lead.id,stageId),'Lead movido de etapa.') : undefined} /> :
-            <div className={automationOpen ? `${styles.kanban} ${styles.kanbanAutomationMode}` : styles.kanban}>
+            <div ref={boardRef} className={automationOpen ? `${styles.kanban} ${styles.kanbanAutomationMode}` : styles.kanban}>
               {stages.length === 0 ? (
                 <div className={styles.crmEmptyBoard}>
                   <div>
