@@ -168,6 +168,29 @@ export async function runAction(db:Db,block:FlowBlock,executionId:string,lead?:s
   const c=block.config||{},type=block.type==='action'?str(c.actionType):block.type;
   if(!lead)return reject('Lead obrigatório.');
   const message=str(c.text);
+  if(type==='reaction'){
+    const emoji=str(c.emoji);
+    if(!['👍','❤️','😂','😮','😢','🙏','👏','🔥','✅','👀'].includes(emoji))return reject('Escolha uma reação da lista.');
+    const chat=await findChat(db,lead,chatId);
+    if(!chat?.channel_account_id)return wait('Selecione a conversa individual do lead e uma origem.');
+    const account=await db.from('inbox_channel_accounts').select('status,last_heartbeat_at')
+      .eq('id',chat.channel_account_id).eq('channel','whatsapp').eq('provider','whatsapp_web').single();
+    const age=Date.now()-Date.parse(account.data?.last_heartbeat_at||'');
+    if(account.error||account.data?.status!=='connected'||!(age>=-5000&&age<120000))return wait('WhatsApp indisponível para esta conversa.');
+    const incoming=await db.from('inbox_messages').select('id,external_message_id')
+      .eq('conversation_id',chat.id).eq('direction','inbound').eq('delivery_status','received')
+      .eq('provider','whatsapp_web').order('provider_timestamp',{ascending:false,nullsFirst:false})
+      .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1).maybeSingle();
+    if(incoming.error||!incoming.data?.external_message_id)return wait('A conversa não tem mensagem recebida e confirmada para reagir.');
+    const unknown=()=>reject('Reação sem confirmação completa. Confira o histórico antes de prosseguir.');
+    try{
+      const {data,error}=await db.functions.invoke('whatsapp-transport',{
+        body:{action:'reaction',conversationId:chat.id,messageId:incoming.data.id,emoji},
+        signal:AbortSignal.timeout(30000),
+      });
+      return !error&&data?.ok===true&&data.recorded===true?ok():unknown();
+    }catch{return unknown()}
+  }
   if(type==='internal_comment'||type==='conversation_status'){
     const chat=await findChat(db,lead,chatId);
     if(!chat)return reject('Ação requer uma conversa individual vinculada ao lead.');

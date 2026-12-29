@@ -25,6 +25,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      harpia_wa_groups: {
+        Row: { id:string; account_id:string; subject:string; last_at:string|null }
+        Insert:never; Update:never; Relationships:[]
+      }
+      harpia_wa_history: {
+        Row: {id:string; group_id:string; external_id:string; author_name:string|null; mine:boolean; kind:string; body:string|null; sent_at:string}
+        Insert:never; Update:never; Relationships:[]
+      }
+      harpia_wa_reactions: {
+        Row: {id:string; conversation_id:string|null; group_id:string|null; external_id:string; mine:boolean; emoji:string; reacted_at:string}
+        Insert:never; Update:never; Relationships:[]
+      }
       harpia_campaigns:{
         Row: {id:string;created_by:string;audience_id:string;audience_revision:number;channel_id:string;recipient_ids:string[];phrases:string[];intervals_ms:number[];outcomes:('sent'|'skipped'|'review')[];in_flight:boolean;cancelled:boolean;revision:number;created_at:string;updated_at:string}
         Insert: {id:string;audience_id:string;audience_revision:number;channel_id:string;recipient_ids:string[];phrases:string[];intervals_ms:number[]}

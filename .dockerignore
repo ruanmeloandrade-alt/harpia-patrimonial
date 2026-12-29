@@ -8,6 +8,15 @@
 !scripts/
 scripts/*
 !scripts/build-agenda.mjs
+!scripts/test-whatsapp-transport.mjs
+!scripts/test-whatsapp-history.cjs
+!scripts/test-edge-flow.cjs
+!supabase/functions/_shared/salesbot-flow.ts
+!supabase/functions/_shared/salesbot-steps.ts
+!supabase/functions/f05-runtime-worker/index.ts
+!supabase/functions/f05-delay-worker/index.ts
+!supabase/functions/inbox-runtime-action/index.ts
+!supabase/functions/whatsapp-transport/index.ts
 !src/
 !src/**
 !public/

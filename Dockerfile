@@ -5,7 +5,8 @@ RUN npm ci --no-audit --no-fund --include=dev
 COPY . .
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
-RUN npm run typecheck && npm run build && npm prune --omit=dev --no-audit --no-fund
+RUN npm run typecheck && node scripts/test-whatsapp-transport.mjs && node scripts/test-whatsapp-history.cjs && node scripts/test-edge-flow.cjs
+RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-bookworm-slim
 WORKDIR /app

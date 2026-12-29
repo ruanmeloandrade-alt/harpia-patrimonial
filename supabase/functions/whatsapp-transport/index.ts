@@ -91,7 +91,7 @@ async function prepareConversation(conversationId: string) {
   return (data ?? {}) as Record<string, unknown>;
 }
 
-async function issueControlNonce(action: '/v1/send' | '/v1/group') {
+async function issueControlNonce(action: '/v1/send' | '/v1/group' | '/v1/reaction' | '/v1/group-text') {
   const raw = `nonce_${crypto.randomUUID()}_${crypto.randomUUID()}`;
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)));
   const tokenHash = Array.from(digest).map((byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -175,6 +175,39 @@ Deno.serve(async (req: Request) => {
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || 'send').trim();
   const conversationId = String(body.conversationId || '').trim();
+
+  if (action === 'reaction' || action === 'group-text') {
+    const groupId = typeof body.groupId === 'string' ? body.groupId.trim() : '';
+    const messageId = typeof body.messageId === 'string' ? body.messageId.trim() : '';
+    if (!!groupId === !!conversationId || groupId.length > 64 || conversationId.length > 256) {
+      return respond(400, { ok: false, message: 'Escolha uma única conversa.' });
+    }
+    if (action === 'reaction' && (!messageId || messageId.length > 256 || typeof body.emoji !== 'string' || body.emoji.length > 36)) {
+      return respond(400, { ok: false, message: 'Reação inválida.' });
+    }
+    if (action === 'group-text' && (!groupId || typeof body.text !== 'string' || !body.text.trim() || body.text.length > 4096)) {
+      return respond(400, { ok: false, message: 'Informe uma mensagem para o grupo.' });
+    }
+    const base = (Deno.env.get('WHATSAPP_CONNECTOR_URL')?.trim() || DEFAULT_CONNECTOR_URL).replace(/\/+$/, '');
+    if (base !== DEFAULT_CONNECTOR_URL) return respond(503, { ok: false, message: 'Destino do canal não confirmado.' });
+    const path = action === 'reaction' ? '/v1/reaction' : '/v1/group-text';
+    const payload = action === 'reaction'
+      ? { groupId, conversationId, messageId, emoji: body.emoji }
+      : { groupId, text: body.text.trim() };
+    try {
+      const token = await issueControlNonce(path);
+      const response = await fetch(base + path, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20_000),
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (response.ok && result?.ok === true) return respond(200, { ok: true, recorded: result.recorded === true });
+      return respond(409, { ok: false, message: 'Ação sem confirmação. Confira a conexão e atualize a conversa.' });
+    } catch {
+      return respond(502, { ok: false, message: 'Confira o histórico antes de tentar novamente.' });
+    }
+  }
 
   if (!conversationId) return respond(400, { ok: false, message: 'conversationId é obrigatório.' });
 

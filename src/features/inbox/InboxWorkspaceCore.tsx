@@ -1,3 +1,4 @@
+import { WhatsAppGroups, ReactionBar, useReactions } from './WhatsAppHistory';
 import { CreateGroup } from './CreateGroup';
 import { OriginPicker } from './OriginPicker';
 import {EmojiPicker,MediaAttachment} from './InboxMedia';
@@ -98,6 +99,7 @@ export function InboxWorkspace({
   const recordingTimerRef = useRef<number | null>(null);
   const messageEndRef = useRef<HTMLDivElement | null>(null);
   const [conversationQuery, setConversationQuery] = useState('');
+  const [groupsOpen,setGroupsOpen] = useState(false);
   const [profileVisible, setProfileVisible] = useState(false);
   const [finding,find]=useState(false);
   const [needle,search]=useState('');
@@ -640,6 +642,8 @@ export function InboxWorkspace({
    if(!canManageInbox||!selectedConversationId||busy)return;
    if(await lists.change([selectedConversationId],labels))setNewTag('')
   }
+  const reactions = useReactions('conversation_id', !groupsOpen && selectedConversation?.channel==='whatsapp' ? selectedConversation.id : undefined);
+  if (groupsOpen && canManageInbox) return <WhatsAppGroups onBack={()=>setGroupsOpen(false)}/>;
   return (
     <section className={profileVisible ? styles.workspace : `${styles.workspace} ${styles.profileHidden}`} aria-label="Inbox Hárpia">
       {feedback && (
@@ -693,6 +697,8 @@ export function InboxWorkspace({
         </section>}
         <div className={styles.hpBar}>
          {['Todos','Não lidas','Favoritas','Abertos','Aguardando','Etiquetas','Fechados'].map(t=><button key={t} type="button" aria-pressed={t===tab} onClick={()=>{lists.setTab(t);setChecked([])}}>{t}</button>)}
+         {canManageInbox && <button type="button" disabled={busy||recording||mediaBusy||textBusy} aria-pressed={false}
+           onClick={()=>{setGroupsOpen(true);setFeedback('');setMenuOpen(false);setChecked([])}}>Grupos</button>}
          {!!lists.labels.length&&<select value={lists.tag} aria-label="Etiquetas" onChange={e=>{lists.setTag(e.target.value);setChecked([])}}><option value="">Todas as etiquetas</option>{lists.labels.map(t=><option key={t}>{t}</option>)}</select>}
         </div>
         <div className={styles.conversationSearch}>
@@ -956,6 +962,7 @@ export function InboxWorkspace({
               </div>
             </header>
 
+            {reactions.error && <div role="alert" className={styles.hpBar}>{reactions.error}<button type="button" onClick={reactions.reload}>Atualizar</button></div>}
             <div ref={scope} className={styles.messageArea}>
               {finding&&<div className={styles.findBar}>
                 <input type="search" aria-label="Pesquisar mensagens" placeholder="Pesquisar mensagens" autoFocus value={needle}
@@ -993,6 +1000,12 @@ export function InboxWorkspace({
                     {message.attachment && <div className={'hp-agenda '+styles.inboxMedia}>
                       <MediaAttachment msg={message.attachment} kind={message.type} mine={message.direction==='outbound'}/>
                     </div>}
+                    {selectedConversation.channel==='whatsapp' && message.externalMessageId && message.type!=='internal_note'
+                      && ['received','sent'].includes(message.deliveryStatus) && (
+                      <ReactionBar conversationId={selectedConversation.id} messageId={message.id}
+                        items={reactions.entries.get(message.externalMessageId)} refresh={reactions.reload}
+                        manage={canManageInbox} online={selectedConversation.transportStatus==='connected'}/>
+                    )}
                     <footer>
                       <span>{messageTypeLabel(message.type)} · {deliveryStatusLabel(message.deliveryStatus)}</span>
                       <small>{formatRuntimeTime(message.createdAt)}</small>

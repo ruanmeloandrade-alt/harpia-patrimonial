@@ -37,7 +37,7 @@ export function CreateGroup({chatId,name,className,onSuccess}:{chatId:string;nam
         body:{action:'group',conversationId:chatId,subject:subject.trim()}
       });
       if(error||!data?.ok||!data.groupId)throw Error();
-      show(false);onSuccess('Criação do grupo confirmada pelo WhatsApp.');
+      show(false);onSuccess(data.recorded===false?'Grupo criado. Histórico pendente de sincronização.':'Grupo criado pelo WhatsApp. Abra Grupos para ver o histórico.');
     }catch{
       setOrigin('');setNotice('Sem confirmação. Verifique o WhatsApp antes de tentar novamente.');
     }finally{locked.current=false;setBusy(false)}
