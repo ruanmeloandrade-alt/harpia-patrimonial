@@ -1,6 +1,8 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { useAppRouter } from '../../core/router/router';
+import {internalPath} from '../../core/router/crm-routes';
+import {clientDestination,clientContact} from '../../core/auth/clientAccess';
 import { AuthCard } from './AuthCard';
 
 export interface ClientRegistrationEvent {
@@ -13,13 +15,7 @@ export interface RegisterPageProps {
   onClientRegistered?: (event: ClientRegistrationEvent) => void | Promise<void>;
 }
 
-function safePublicReturn(search: string) {
-  const candidate = new URLSearchParams(search).get('retorno')?.trim();
-  if (!candidate || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.startsWith('/interno')) {
-    return '/cliente';
-  }
-  return candidate;
-}
+
 
 export function RegisterPage({ onClientRegistered }: RegisterPageProps = {}) {
   const auth = useAuth();
@@ -31,7 +27,7 @@ export function RegisterPage({ onClientRegistered }: RegisterPageProps = {}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const returnTo = useMemo(() => safePublicReturn(search), [search]);
+  const returnTo = useMemo(() => clientDestination(search,internalPath), [search]);
   const loginHref = useMemo(
     () => returnTo === '/cliente' ? '/entrar' : `/entrar?retorno=${encodeURIComponent(returnTo)}`,
     [returnTo],
@@ -42,13 +38,10 @@ export function RegisterPage({ onClientRegistered }: RegisterPageProps = {}) {
     setError(null);
     setMessage(null);
     if (password.length < 8) return setError('A senha precisa ter pelo menos 8 caracteres.');
+    if(busy)return;
+    let normalizedRegistration:ClientRegistrationEvent;
+    try{normalizedRegistration=clientContact(fullName,email,whatsapp)}catch(e){return setError(e instanceof Error?e.message:'Confira os campos.')}
     setBusy(true);
-
-    const normalizedRegistration = {
-      fullName: fullName.trim(),
-      email: email.trim().toLowerCase(),
-      whatsapp: whatsapp.trim(),
-    };
     const result = await auth.signUpClient({ ...normalizedRegistration, password });
 
     if (!result.ok) {
@@ -60,9 +53,8 @@ export function RegisterPage({ onClientRegistered }: RegisterPageProps = {}) {
     if (onClientRegistered) {
       try {
         await onClientRegistered(normalizedRegistration);
-      } catch (syncError) {
+      } catch {
         crmSyncFailed = true;
-        console.error('[auth] client CRM sync failed', syncError);
       }
     }
 

@@ -1,3 +1,5 @@
+import {ArrowLeft,Copy,Trash2} from 'lucide-react';
+import {replaceStep} from './editorActions';
 import { BuilderControls, Minimap } from './BuilderControls';
 import {useLayoutEffect} from 'react';
 import { connectStep } from './connectStep';
@@ -681,7 +683,8 @@ export function SalesBotWorkspace({
   const [mode, setMode] = useState<'library'|'builder'>('library');
   const [selectedId, setSelectedId] = useState<string|null>(null);
   const [selectedBlockIds, setSelectedBlockIds] = useState<Set<string>>(new Set());
-  const [picker, setPicker] = useState<{ blockId: string; branch: OutputBranch }|null>(null);
+  const [showBack,backToMenu] = useState<string|null>(null);
+  const [picker, setPicker] = useState<{ blockId: string; branch: OutputBranch;replace?:boolean }|null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -830,6 +833,16 @@ export function SalesBotWorkspace({
     }
   };
 
+  const swapBlock=(target:string,type:SalesBotBlockType,label:string)=>{
+    if(!canManage||!selected)return;
+    const id=createUiId('block');
+    pushHistory();
+    try{
+      const blocks=replaceStep(selected.blocks,target,{id,type,label,config:defaultConfig(type)});
+      updateSalesBot(selected.id,{blocks});
+      setPicker(null);refresh(selected.id);setSelectedBlockIds(new Set([id]));setError('');
+    }catch(e){historyRef.current.pop();setError(errorMessage(e,'Não foi possível trocar o bloco.'))}
+  };
   const addFromOutput = (blockId: string, branch: OutputBranch, type: SalesBotBlockType, label: string) => {
     if (!selected || !canManage) return;
     pushHistory();
@@ -1142,9 +1155,9 @@ export function SalesBotWorkspace({
     refresh={refresh} openEdit={openBuilder} openNew={()=>void create()} importBots={importFile} exportBot={exportSalesBot}/>;
 
   return <div className="f05-shell"><section id="salesbotBuilder" className="f05-module sb-builder-view">
-    {selected && canManage && picker && <BlockPicker source={picker.blockId} blocks={selected.blocks}
+    {selected && canManage && picker && <BlockPicker replacing={picker.replace} source={picker.blockId} blocks={selected.blocks}
       onClose={()=>setPicker(null)}
-      onPick={(type,label)=>addFromOutput(picker.blockId,picker.branch,type,label)}
+      onPick={(type,label)=>picker.replace?swapBlock(picker.blockId,type,label):addFromOutput(picker.blockId,picker.branch,type,label)}
       onJump={(id)=>{
         try {
           const patch=connectStep(selected.blocks,picker.blockId,picker.branch,id);
@@ -1180,9 +1193,19 @@ export function SalesBotWorkspace({
               const isStart=block.type==='trigger';
               const outputs=outputDescriptors(block);
               return <article key={block.id} className={`sb-free-node ${isStart?'is-start':''} ${selectedOne?'is-selected':''} ${expanded?'is-expanded':''}`} style={{left:pos.x,top:pos.y,width:NODE_WIDTH}} onClick={(event:ReactMouseEvent)=>{event.stopPropagation();if(event.ctrlKey||event.metaKey){setSelectedBlockIds((current)=>{const next=new Set(current);if(next.has(block.id))next.delete(block.id);else next.add(block.id);return next;});}else setSelectedBlockIds(new Set([block.id]));}}>
+                {!isStart&&canManage&&showBack===block.id&&<button type="button"
+                    onClick={e=>{e.stopPropagation();backToMenu(null);setPicker({blockId:block.id,branch:'next',replace:true})}}
+                    className="sb-swap-button" title="Voltar ao menu de blocos e trocar este bloco">
+                    <ArrowLeft size={13}/> Voltar</button>}
                 <div className="sb-free-node__head" onPointerDown={(event)=>startDrag(event,block.id)}>
-                  <div><span className="sb-node-index">{isStart?'▶':index}</span><div><strong>{isStart?'Iniciar SalesBot':block.label}</strong><small>{blockSummary(block)}</small></div></div>
-                  {isStart?<span className="sb-start-lock">PADRÃO</span>:canManage?<button type="button" className="icon danger" onClick={(event)=>{event.stopPropagation();deleteBlocks(new Set([block.id]));}}>×</button>:null}
+                  <div>{!isStart&&canManage&&<button type="button" className="sb-swap-dot"
+                      title="Trocar este bloco" aria-label="Trocar este bloco" aria-expanded={showBack===block.id}
+                      onClick={e=>{e.stopPropagation();backToMenu(showBack===block.id?null:block.id)}}/>}
+                  <span className="sb-node-index">{isStart?'▶':index}</span><div><strong>{isStart?'Iniciar SalesBot':block.label}</strong><small>{blockSummary(block)}</small></div></div>
+                  {isStart?<span className="sb-start-lock">PADRÃO</span>:canManage?<div className="sb-node-actions">
+                  <button type="button" className="icon" title="Duplicar bloco" aria-label="Duplicar bloco" onClick={e=>{e.stopPropagation();insertCopies([block])}}><Copy size={14}/></button>
+                  <button type="button" className="icon danger" title="Remover bloco" aria-label="Remover bloco" onClick={(event)=>{event.stopPropagation();deleteBlocks(new Set([block.id]));}}><Trash2 size={14}/></button>
+                </div>:null}
                 </div>
                 {expanded?<div className="sb-free-node__config"><InlineEditor block={block} botId={selected.id} crmState={liveCrmState} crmService={crmService} assignees={assignees} catalogs={catalogs} catalogItems={catalogItems} beforeChange={pushHistory} afterChange={()=>refresh(selected.id)} onError={setError}/></div>:null}
                 {outputs.length?<div className="sb-free-node__outputs">{outputs.map((output)=>{

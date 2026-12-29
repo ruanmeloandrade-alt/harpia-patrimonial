@@ -802,6 +802,7 @@ Deno.serve(async (req) => {
                 ? { status: 'rejected', reason: 'SalesBot da automação não informado.' }
                 : await callF05Runtime(supabaseUrl, serverKey, 'start_salesbot', {
                     botId,
+                    dispatchKey: JSON.stringify([event.id,definition.id,action.id]),
                     leadId: event.lead_id,
                     conversationId: event.conversation_id,
                     context: event.payload ?? {},

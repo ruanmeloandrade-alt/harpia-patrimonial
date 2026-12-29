@@ -1,15 +1,11 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { AppLink, useAppRouter } from '../../core/router/router';
+import {internalPath} from '../../core/router/crm-routes';
+import {clientDestination} from '../../core/auth/clientAccess';
 import { AuthCard } from './AuthCard';
 
-function safePublicReturn(search: string) {
-  const candidate = new URLSearchParams(search).get('retorno')?.trim();
-  if (!candidate || !candidate.startsWith('/') || candidate.startsWith('//') || candidate.startsWith('/interno')) {
-    return '/cliente';
-  }
-  return candidate;
-}
+
 
 export function LoginPage({ internal = false }: { internal?: boolean }) {
   const auth = useAuth();
@@ -18,7 +14,7 @@ export function LoginPage({ internal = false }: { internal?: boolean }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const returnTo = useMemo(() => internal ? '/interno' : safePublicReturn(search), [internal, search]);
+  const returnTo = useMemo(() => internal ? '/interno' : clientDestination(search,internalPath), [internal, search]);
   const registrationHref = useMemo(
     () => returnTo === '/cliente' ? '/cadastro' : `/cadastro?retorno=${encodeURIComponent(returnTo)}`,
     [returnTo],

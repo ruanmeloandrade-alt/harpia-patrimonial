@@ -1,4 +1,5 @@
-import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {activeAccess} from './clientAccess';
+import { createContext, useRef, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../supabase/client';
 import type { AuthContextValue, AuthResult, SignInInput, SignUpClientInput, UserProfile } from './types';
@@ -18,7 +19,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [permissions, setPermissions] = useState<ReadonlySet<string>>(new Set());
 
+  const currentLoad=useRef(0);
   const loadIdentity = useCallback(async (nextUser: User | null) => {
+    const ticket=++currentLoad.current;
     if (!supabase || !nextUser) {
       setProfile(null);
       setPermissions(new Set());
@@ -30,6 +33,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       supabase.from('current_user_permissions').select('permission_key'),
     ]);
 
+    if(ticket!==currentLoad.current)return;
     if (profileError) throw profileError;
     if (permissionError) throw permissionError;
 
@@ -106,6 +110,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
         },
       });
       if (error) throw error;
+      if(!data.user||(!data.session&&data.user.identities?.length===0)){
+        return {ok:false,message:'Confira seu e-mail e tente entrar ou recuperar seu acesso.'};
+      }
       if (data.session) await adoptSession(data.session);
       return {
         ok: true,
@@ -172,11 +179,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     recoveryMode,
     session,
     user,
-    profile,
-    permissions,
     isAuthenticated: Boolean(user),
-    isInternalUser: profile?.account_type === 'internal' && profile.is_active,
-    hasPermission: (permission) => permissions.has(permission),
+    ...activeAccess(user?.id,profile,permissions),
     signUpClient,
     signIn,
     signOut,

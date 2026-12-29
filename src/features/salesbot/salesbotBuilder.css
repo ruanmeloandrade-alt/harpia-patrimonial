@@ -151,3 +151,10 @@
 dialog.hp-block-picker{margin:auto;border:0;background:transparent;padding:0;max-width:calc(100vw - 2rem);overflow:visible}
 dialog.hp-block-picker::backdrop{background:rgb(0 0 0 / 60%)}
 .sb-tools-overlay{position:absolute;inset:0;z-index:52;pointer-events:none}.sb-tools-overlay>*:not(.pointer-events-none){pointer-events:auto}
+
+.sb-free-node .sb-swap-dot {background:#40bb8f;border:1px solid #52d4a5;width:11px;height:11px;border-radius:50%;padding:0;flex-shrink:0;cursor:pointer}
+.sb-free-node .sb-swap-dot[aria-expanded=true]{box-shadow:0 0 0 3px #46b58e66}
+.sb-free-node .sb-swap-button{position:absolute;top:-34px;left:0;background:#167053;color:white;display:flex;align-items:center;gap:5px;border-radius:6px;padding:6px 10px;font-size:11px;cursor:pointer}
+.sb-free-node .sb-node-actions{display:flex;align-items:center;gap:2px}
+.sb-free-node .sb-node-actions button{display:grid;place-items:center;min-width:24px;width:24px;height:24px;padding:2px}
+.sb-free-node:has(.sb-swap-button){overflow:visible;z-index:5}

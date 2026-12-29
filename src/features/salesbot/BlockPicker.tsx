@@ -16,7 +16,8 @@ const catalog: { kind: SalesBotBlockType|"jump";label:string;color:string;desc:s
  { kind: "finish", label: "Encerrar bot", color: "bg-rose-500", desc: "Finaliza o fluxo neste ponto." },
 ];
 
-export function BlockPicker({onPick,onClose,onJump,blocks,source}:{
+export function BlockPicker({onPick,onClose,onJump,blocks,source,replacing=false}:{
+ replacing?:boolean;
  onPick:(type:SalesBotBlockType,label:string)=>void;
  onClose:()=>void;
  onJump:(id:string)=>void;
@@ -27,7 +28,7 @@ export function BlockPicker({onPick,onClose,onJump,blocks,source}:{
  const [jump,setJump]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const el=dialog.current!;el.showModal();return ()=>el.close()},[]);
- const filtered=catalog.filter((b)=>b.label.toLowerCase().includes(q.toLowerCase()));
+ const filtered=catalog.filter((b)=>(!replacing||b.kind!=="jump")&&b.label.toLowerCase().includes(q.toLowerCase()));
  const options=blocks.filter(b=>b.id!==source&&b.type!=="trigger");
  return <dialog ref={dialog} className="hp-agenda hp-block-picker" aria-label="Adicionar bloco"
   onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>

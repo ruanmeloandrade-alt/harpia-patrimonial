@@ -8,7 +8,7 @@ type Block = { id: string; type: string; label?: string; config?: Json; nextBloc
 type Bot = { id: string; name?: string; status: string; blocks?: Block[] };
 type Agent = { id: string; name?: string; role?: string; instructions?: string; rules?: string; context?: string; status: string; providerProfileId?: string };
 type Provider = { id: string; provider: 'openai' | 'openai_codex' | 'anthropic' | 'google_gemini' | 'custom'; model: string; baseUrl?: string; status: string; apiKeyConfigured?: boolean; secretRef?: string };
-type Execution = { serverManaged?:boolean; waitReply?:ReplyWait; waitHours?:string; id: string; botId: string; leadId?: string; conversationId?: string; runtimeContext?: Json; startedAt: string; finishedAt?: string; status: 'running' | 'paused' | 'completed' | 'failed'; currentBlockId?: string; resumeMode?: 'retry_current' | 'next_block'; resumeAt?: string; error?: string; action?: string; aiAgentId?: string };
+type Execution = { dispatchKey?:string; serverManaged?:boolean; waitReply?:ReplyWait; waitHours?:string; id: string; botId: string; leadId?: string; conversationId?: string; runtimeContext?: Json; startedAt: string; finishedAt?: string; status: 'running' | 'paused' | 'completed' | 'failed'; currentBlockId?: string; resumeMode?: 'retry_current' | 'next_block'; resumeAt?: string; error?: string; action?: string; aiAgentId?: string };
 
 const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
 const BOT_KEY = 'harpia:f05:salesbots';
@@ -302,8 +302,19 @@ Deno.serve(async (req) => {
     if (cycle) return { status: 'rejected', reason: `Ciclo de encadeamento detectado: ${cycle.join(' -> ')}.` };
 
     let executions = await loadList<Execution>(EXEC_KEY);
+    const dispatchKey=depth===0 ? text(body.dispatchKey) || undefined : undefined;
+    if(dispatchKey){
+      const prior=executions.find(e=>e.dispatchKey===dispatchKey);
+      if(prior){
+        const state={executionId:prior.id,data:{runtimeStatus:prior.status,replayed:true}};
+        if(prior.botId!==botId||prior.leadId!==leadId||prior.conversationId!==conversationId)
+          return {...state,status:'rejected',reason:'A origem do evento mudou. Revise a execução.'};
+        if(prior.status==='completed'||(prior.status==='paused'&&prior.resumeAt))return {...state,status:'accepted'};
+        return {...state,status:'rejected',reason:'Evento já reservado. Confira a execução antes de repetir.'};
+      }
+    }
     if(body.fromInbox===true && depth===0 && executions.some(e=>e.leadId===leadId && e.conversationId===conversationId && (e.status==='running'||(e.status==='paused'&&e.resumeAt))))return {status:'rejected',reason:'Já há uma execução ativa nesta conversa.'};
-    const execution: Execution = { serverManaged:true, id: id('execution'), botId, leadId, conversationId, runtimeContext: inputContext, startedAt: nowIso(), status: 'running' };
+    const execution: Execution = { serverManaged:true, dispatchKey, id: id('execution'), botId, leadId, conversationId, runtimeContext: inputContext, startedAt: nowIso(), status: 'running' };
     executions = [execution, ...executions]; await saveList(EXEC_KEY, executions);
     const persist = async (patch: Partial<Execution>) => { executions = await loadList<Execution>(EXEC_KEY); const current = executions.find((item) => item.id === execution.id); if (!current) throw new Error('Execução desapareceu durante o processamento.'); if(current.status!=='running' && patch.status!=='running'){Object.assign(execution,current);return;} Object.assign(execution, current, patch); await saveList(EXEC_KEY, executions.map((item) => item.id === execution.id ? { ...current, ...patch } : item)); };
     try {
@@ -428,6 +439,7 @@ Deno.serve(async (req) => {
 
   async function runBot(botId: string, inputContext: Json, depth = 0): Promise<Result> {
     const result = await runBotCore(botId, inputContext, depth);
+    if(result.data?.replayed===true)return result;
     const runtimeStatus = String(result.data?.runtimeStatus ?? '');
     if (result.status === 'accepted' && runtimeStatus === 'completed') {
       await emitRuntimeAutomationEvent('salesbot_done', 'botId', botId, inputContext, result.executionId);

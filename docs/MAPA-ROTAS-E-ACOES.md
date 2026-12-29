@@ -390,28 +390,28 @@ Na referência, 19 controles e 2 diálogos no código. Na Hárpia, 17 controles 
 
 ### Salesbot
 
-Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 67 controles e 4 diálogos nos arquivos correspondentes.
+Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 74 controles e 5 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
-| Fechar | DuplicateNameDialog.tsx:56 | BlockPicker.tsx:52 |
-| Cancelar | DuplicateNameDialog.tsx:78 | AutomationLibrary.tsx:198 |
+| Fechar | DuplicateNameDialog.tsx:56 | BlockPicker.tsx:53 |
+| Cancelar | DuplicateNameDialog.tsx:78 | AutomationLibrary.tsx:202 |
 | Tentar novamente | crm.automacoes.legacy.tsx:72 | Conferir |
 | Ir para Dashboard | crm.automacoes.legacy.tsx:82 | Conferir |
-| Excluir ( ) | crm.automacoes.legacy.tsx:624 | AutomationLibrary.tsx:48 |
-| Criar bot | crm.automacoes.legacy.tsx:640 | AutomationLibrary.tsx:64 |
-| Renomear bot | crm.automacoes.legacy.tsx:738 | AutomationLibrary.tsx:157 |
-| Exportar bot | crm.automacoes.legacy.tsx:754 | AutomationLibrary.tsx:173 |
-| Duplicar bot | crm.automacoes.legacy.tsx:761 | AutomationLibrary.tsx:180 |
-| Configurar | crm.automacoes.legacy.tsx:785 | AutomationLibrary.tsx:190 |
+| Excluir ( ) | crm.automacoes.legacy.tsx:624 | AutomationLibrary.tsx:51 |
+| Criar bot | crm.automacoes.legacy.tsx:640 | AutomationLibrary.tsx:67 |
+| Renomear bot | crm.automacoes.legacy.tsx:738 | AutomationLibrary.tsx:160 |
+| Exportar bot | crm.automacoes.legacy.tsx:754 | Conferir |
+| Duplicar bot | crm.automacoes.legacy.tsx:761 | AutomationLibrary.tsx:183 |
+| Configurar | crm.automacoes.legacy.tsx:785 | AutomationLibrary.tsx:193 |
 | Remover | crm.automacoes.legacy.tsx:792 | Conferir |
 | Gatilho | crm.automacoes.legacy.tsx:802 | Conferir |
 | Importar SalesBot de grupo de um arquivo JSON | GroupBotActionsEnhancer.tsx:213 | Conferir |
-| Sessões abertas | GroupBotActionsEnhancer.tsx:239 | Conferir |
-| Editar bot | GroupBotActionsEnhancer.tsx:247 | Conferir |
-| Baixar bot | GroupBotActionsEnhancer.tsx:276 | Conferir |
-| Atualizar sessões | GroupBotActionsEnhancer.tsx:335 | Conferir |
-| Parar | GroupBotActionsEnhancer.tsx:368 | Conferir |
+| Sessões abertas | GroupBotActionsEnhancer.tsx:239 | AutomationLibrary.tsx:197 |
+| Editar bot | GroupBotActionsEnhancer.tsx:247 | AutomationLibrary.tsx:167 |
+| Baixar bot | GroupBotActionsEnhancer.tsx:276 | AutomationLibrary.tsx:176 |
+| Atualizar sessões | GroupBotActionsEnhancer.tsx:335 | OpenSessions.tsx:46 |
+| Parar | GroupBotActionsEnhancer.tsx:368 | OpenSessions.tsx:62 |
 | Criar regra com data e hora exata | GroupExactScheduleRule.tsx:170 | Conferir |
 | Atualizar | GroupExactScheduleRule.tsx:264 | Conferir |
 | Salvar e agendar | GroupExactScheduleRule.tsx:303 | Conferir |
@@ -434,13 +434,13 @@ Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 67 controles
 | Limpar seleção (Esc) | SalesbotBuilder.tsx:1704 | BuilderControls.tsx:115 |
 | Tutorial | SalesbotBuilder.tsx:1751 | Conferir |
 | Arraste para posicionar o próximo bloco | SalesbotBuilder.tsx:1772 | Conferir |
-| Desconectar cabo | SalesbotBuilder.tsx:1787 | SalesBotWorkspace.tsx:1194 |
+| Desconectar cabo | SalesbotBuilder.tsx:1787 | SalesBotWorkspace.tsx:1217 |
 | Excluir bot | SalesbotBuilder.tsx:2037 | Conferir |
 | Criar novo bot | SalesbotBuilder.tsx:2054 | Conferir |
-| Voltar ao menu de blocos e trocar este bloco | SalesbotBuilder.tsx:2106 | Conferir |
-| Trocar este bloco | SalesbotBuilder.tsx:2122 | Conferir |
-| Duplicar bloco | SalesbotBuilder.tsx:2142 | Conferir |
-| Remover bloco | SalesbotBuilder.tsx:2153 | Conferir |
+| Voltar ao menu de blocos e trocar este bloco | SalesbotBuilder.tsx:2106 | SalesBotWorkspace.tsx:1196 |
+| Trocar este bloco | SalesbotBuilder.tsx:2122 | SalesBotWorkspace.tsx:1201 |
+| Duplicar bloco | SalesbotBuilder.tsx:2142 | SalesBotWorkspace.tsx:1206 |
+| Remover bloco | SalesbotBuilder.tsx:2153 | SalesBotWorkspace.tsx:1207 |
 | Remover esta variação | SalesbotBuilder.tsx:2223 | Conferir |
 | + adicionar variação de comentário | SalesbotBuilder.tsx:2234 | Conferir |
 | Adicionar botão | SalesbotBuilder.tsx:2647 | Conferir |

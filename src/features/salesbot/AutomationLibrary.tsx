@@ -1,3 +1,5 @@
+import {openSession} from './editorActions';
+import {OpenSessions} from './OpenSessions';
 import {useState} from 'react';
 import {Trash2,Upload,Plus,Search,Pencil,Download,Copy,Settings} from 'lucide-react';
 import type {SalesBotDefinition} from './types';
@@ -13,6 +15,7 @@ type Props={
  refresh:(id?:string)=>void;openEdit:(id:string)=>void;openNew:()=>void;importBots:(file:File)=>Promise<void>;exportBot:(bot:SalesBotDefinition)=>void
 };
 export function AutomationLibrary({bots,canManage,creating,error,refresh,openEdit,openNew,importBots,exportBot}:Props){
+ const [sessionBot,showSessions]=useState<SalesBotDefinition>();
  const [search,setSearch]=useState(''),[selected,setSelected]=useState<Set<string>>(new Set());
  const [renamingId,setRenamingId]=useState<string|null>(null),[renameValue,setRenameValue]=useState('');
  const [dupTarget,setDupTarget]=useState<SalesBotDefinition>(),[config,setConfig]=useState<SalesBotDefinition>();
@@ -162,7 +165,7 @@ export function AutomationLibrary({bots,canManage,creating,error,refresh,openEdi
                    <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button
-                   onClick={() => openEdit(b.id)}
+                   title="Editar bot" onClick={() => openEdit(b.id)}
                    className="text-xs font-semibold uppercase tracking-wider text-primary hover:opacity-80"
                   >
                    {botName(b)}
@@ -173,7 +176,7 @@ export function AutomationLibrary({bots,canManage,creating,error,refresh,openEdi
                 <button
                  onClick={() => { exportBot(b); }}
                  className="text-muted-foreground hover:text-primary"
-                 title="Exportar bot"
+                 title="Baixar bot" aria-label="Baixar bot"
                 >
                  <Download className="w-3.5 h-3.5" />
                 </button>
@@ -191,10 +194,11 @@ export function AutomationLibrary({bots,canManage,creating,error,refresh,openEdi
         </td>
         <td className="px-2 py-2.5 text-right" title="Não há atribuição de venda ao bot na base atual">—</td>
         <td className="px-2 py-2.5 text-right">{logs.filter(l=>l.botId===b.id).length}</td>
-        <td className="px-4 py-2.5 text-right">{logs.filter(l=>l.botId===b.id&&l.status==='running').length}</td>
+        <td className="px-4 py-2.5 text-right"><button type="button" title="Sessões abertas" className="hover:underline" onClick={()=>showSessions(b)}>{logs.filter(l=>openSession(l,b.id)).length}</button></td>
       </tr>))}
      </tbody></table></div></div></div>
-     {dupTarget&&<Dialog open onOpenChange={o=>{if(!o)setDupTarget(undefined)}}><DialogContent><DialogHeader><DialogTitle>Duplicar bot</DialogTitle><DialogDescription>{dupTarget.name}</DialogDescription></DialogHeader>
+     {sessionBot&&<OpenSessions bot={sessionBot} canManage={canManage} close={()=>showSessions(undefined)}/>}
+    {dupTarget&&<Dialog open onOpenChange={o=>{if(!o)setDupTarget(undefined)}}><DialogContent><DialogHeader><DialogTitle>Duplicar bot</DialogTitle><DialogDescription>{dupTarget.name}</DialogDescription></DialogHeader>
       <Button variant="outline" onClick={()=>setDupTarget(undefined)}>Cancelar</Button>
       <Button onClick={()=>modify(()=>{duplicateSalesBot(dupTarget.id);setDupTarget(undefined)})}>Duplicar</Button>
      </DialogContent></Dialog>}

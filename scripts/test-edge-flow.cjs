@@ -129,6 +129,22 @@ async function main(){
   ack=false;
   const failed=await start(program);await tick();
   check('unconfirmed delivery stops with no retry',()=>{assert.equal(failed.status,'rejected');assert.equal(sends,2);assert.equal(savedMessages[2].delivery_status,'pending')});
+  const keyed={action:'start_salesbot',botId:'qa',leadId:'qa-lead',conversationId:'chat',dispatchKey:'event-1'};
+  const before=sends;
+  const first=await(await runtime(request(keyed))).json();
+  const replay=await(await runtime(request(keyed))).json();
+  check('lost acknowledgement during event retry never sends a second message',()=>{
+    assert.equal(first.status,'rejected');assert.equal(replay.status,'rejected');assert.equal(replay.data.replayed,true);
+    assert.equal(first.executionId,replay.executionId);assert.equal(sends,before+1)
+  });
+  const delivered=[make('first','action',null,{actionType:'create_task',title:'single'})];
+  const repeat={...keyed,dispatchKey:'event-2'};
+  const initial=await start(delivered,repeat);
+  const second=await(await runtime(request(repeat))).json();
+  check('successful event retry returns the original execution without repeating its action',()=>{
+    assert.equal(initial.status,'accepted');assert.equal(second.status,'accepted');assert.equal(initial.executionId,second.executionId);
+    assert.equal(tasks.filter(t=>t==='single').length,1);
+  });
   const distribution=[{...make('first','distribution',null,{options:[{id:'a'},{id:'b'}]}),routes:{a:'one',b:'two'}},make('one','create_task',null,{title:'one'}),make('two','create_task',null,{title:'two'})];
   await start(distribution);
   await runtime(request({action:'start_salesbot',botId:'qa',leadId:'qa-lead'}));
