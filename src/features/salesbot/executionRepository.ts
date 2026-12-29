@@ -22,6 +22,7 @@ function hasActiveResumeClaim(item: SalesBotExecutionLog, nowMs: number): boolea
 export function listDueSalesBotExecutions(now = new Date()): SalesBotExecutionLog[] {
   const nowMs = now.getTime();
   return listSalesBotExecutions().filter((item) => {
+    if (item.serverManaged || 'waitReply' in item && item.waitReply || 'waitHours' in item && item.waitHours) return false;
     if (item.status !== 'paused' || item.resumeMode !== 'next_block' || !item.resumeAt) return false;
     if (hasActiveResumeClaim(item, nowMs)) return false;
     const resumeAtMs = Date.parse(item.resumeAt);
@@ -90,7 +91,7 @@ export async function claimPausedExecutionForResume(
 ): Promise<SalesBotExecutionLog | null> {
   const items = listSalesBotExecutions();
   const current = items.find((item) => item.id === id);
-  if (!current || current.status !== 'paused') return null;
+  if (!current || current.serverManaged || current.status !== 'paused' || ('waitReply' in current && current.waitReply) || ('waitHours' in current && current.waitHours)) return null;
 
   const now = input.now ?? new Date();
   const nowMs = now.getTime();

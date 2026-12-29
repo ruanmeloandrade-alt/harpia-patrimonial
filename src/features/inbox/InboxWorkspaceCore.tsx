@@ -1,6 +1,7 @@
+import { CreateGroup } from './CreateGroup';
 import { OriginPicker } from './OriginPicker';
 import {EmojiPicker,MediaAttachment} from './InboxMedia';
-import { ListChecks, Plus, Smile, Trash2 } from 'lucide-react';
+import { ListChecks, Plus, Smile, Trash2, Star, Search, X, UserRound } from 'lucide-react';
 import {AppLink} from '../../core/router/router';
 import {useInboxLists} from './useInboxLists';
 import '../agenda/agenda.css';
@@ -97,7 +98,18 @@ export function InboxWorkspace({
   const recordingTimerRef = useRef<number | null>(null);
   const messageEndRef = useRef<HTMLDivElement | null>(null);
   const [conversationQuery, setConversationQuery] = useState('');
-  const [profileVisible, setProfileVisible] = useState(true);
+  const [profileVisible, setProfileVisible] = useState(false);
+  const [finding,find]=useState(false);
+  const [needle,search]=useState('');
+  const [match,locate]=useState(0);
+  const scope=useRef<HTMLDivElement>(null);
+  useEffect(()=>{setProfileVisible(false);find(false);search('');locate(0)},[selectedConversationId]);
+  useEffect(()=>{
+    if(!profileVisible)return;
+    const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setProfileVisible(false)};
+    document.addEventListener('keydown',key);
+    return ()=>document.removeEventListener('keydown',key);
+  },[profileVisible]);
   const [automationPicker, setAutomationPicker] = useState<'salesbot' | null>(null);
   const [automationStatus, setAutomationStatus] = useState<ConversationAutomationStatus>({
     salesBot: 'unavailable',
@@ -239,7 +251,7 @@ export function InboxWorkspace({
         botId,
       });
       await refreshAutomationStatus();
-      setFeedback('SalesBot selecionado iniciado pela integração da Frente05.');
+      setFeedback('O servidor confirmou o início do Salesbot.');
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Não foi possível iniciar o SalesBot.');
     }
@@ -469,9 +481,7 @@ export function InboxWorkspace({
   };
 
 
-  const explainUnsupportedTransportAction = (action: string) => {
-    setFeedback(`${action} está previsto na Inbox, mas o transporte WhatsApp atual ainda não expõe essa operação. Nenhuma ação foi simulada.`);
-  };
+
 
   const updateStage = (stageId: string) => {
     if (!selectedLead || !stageId) return;
@@ -594,6 +604,9 @@ export function InboxWorkspace({
     : [];
   const leadTasks = selectedLead ? crmService.getLeadTasks(selectedLead.id) : [];
   const lists=useInboxLists(index);
+  const hits=finding&&needle.trim()?messages.filter(m=>m.text?.toLocaleLowerCase('pt-BR').includes(needle.trim().toLocaleLowerCase('pt-BR'))):[];
+  const hit=hits[match%hits.length]?.id;
+  useEffect(()=>{if(hit)scope.current?.querySelector('[data-found="true"]')?.scrollIntoView({block:'center'})},[hit]);
   const [menuOpen,setMenuOpen]=useState(false),[bulk,setBulk]=useState(false),[checked,setChecked]=useState<string[]>([]);
   const [newTag,setNewTag]=useState('');
   const {busy,tab}=lists;
@@ -612,6 +625,13 @@ export function InboxWorkspace({
   const visibleIds=filteredConversations.map(c=>c.id);
   const selected=checked.filter(id=>visibleIds.includes(id));
   const activeTags=selectedConversation?lists.info(selectedConversation).labels:[];
+  async function applyOne(chat:InboxConversation){
+    if(!canManageInbox||busy)return;
+    if(await lists.change([chat.id],undefined,!lists.info(chat).closed)){
+      setSelectedConversationId(id=>id===chat.id?undefined:id);setChecked([]);
+      window.sessionStorage.removeItem(selectedConversationStorageKey);
+    }
+  }
   async function applyStatus(){
    if(!canManageInbox||!selected.length)return;
    if(await lists.change(selected)){setChecked([]);setBulk(false);if(selectedConversationId&&selected.includes(selectedConversationId))setSelectedConversationId(undefined)}
@@ -672,7 +692,7 @@ export function InboxWorkspace({
          <AppLink href="/interno/clientes">Clientes</AppLink>
         </section>}
         <div className={styles.hpBar}>
-         {['Todos','Não lidas','Em aberto','Aguardando','Fechados'].map(t=><button key={t} type="button" aria-pressed={t===tab} onClick={()=>{lists.setTab(t);setChecked([])}}>{t}</button>)}
+         {['Todos','Não lidas','Favoritas','Abertos','Aguardando','Etiquetas','Fechados'].map(t=><button key={t} type="button" aria-pressed={t===tab} onClick={()=>{lists.setTab(t);setChecked([])}}>{t}</button>)}
          {!!lists.labels.length&&<select value={lists.tag} aria-label="Etiquetas" onChange={e=>{lists.setTag(e.target.value);setChecked([])}}><option value="">Todas as etiquetas</option>{lists.labels.map(t=><option key={t}>{t}</option>)}</select>}
         </div>
         <div className={styles.conversationSearch}>
@@ -732,6 +752,7 @@ export function InboxWorkspace({
         {selectedLead && selectedConversation ? (
           <>
             <header className={styles.profileHeader}>
+              <button aria-label="Fechar perfil" type="button" className={styles.threadIcon} onClick={()=>setProfileVisible(false)}><X size={16}/></button>
               <div className={styles.profileAvatar} aria-hidden="true">
                 {selectedLead.name.slice(0, 2).toUpperCase()}
               </div>
@@ -919,16 +940,32 @@ export function InboxWorkspace({
                   <span>{selectedLead.whatsapp || selectedLead.email || 'Contato não informado'}</span>
                 </div>
               </div>
+              <div className={styles.threadActions}>
+                <button type="button" className={styles.threadIcon} aria-label={profileVisible?'Ocultar perfil do lead':'Ver perfil do lead'} title={profileVisible?'Ocultar perfil':'Ver perfil do lead'} aria-pressed={profileVisible} onClick={()=>setProfileVisible(v=>!v)}><UserRound size={18}/></button>
+                <button type="button" className={styles.threadIcon} aria-label="Buscar na conversa" title="Buscar na conversa" aria-pressed={finding} onClick={()=>find(v=>!v)}><Search size={18}/></button>
+                <button type="button" className={styles.threadIcon} aria-label="Favoritar conversa" title="Favoritar conversa neste navegador" aria-pressed={lists.favorite(selectedConversation.id)} onClick={()=>lists.toggleFavorite(selectedConversation.id)}><Star size={18} fill={lists.favorite(selectedConversation.id)?'currentColor':'none'}/></button>
+                {canManageInbox&&<button className={styles.whatsappWebButton} disabled={busy} onClick={()=>void applyOne(selectedConversation)}>{lists.info(selectedConversation).closed?'Reabrir':'Fechar'}</button>}
+              </div>
               <div className={styles.chatStatusStack}>
                 {automationLabel ? <span className={styles.interactionBadge}>{automationLabel}</span> : null}
                 <TransportBadge conversation={selectedConversation} />
+                {canManageInbox && selectedConversation.channel==='whatsapp' && <CreateGroup key={selectedConversation.id} chatId={selectedConversation.id} name={selectedLead.name} className={styles.whatsappWebButton} onSuccess={setFeedback}/>}
                 <button className={styles.whatsappWebButton} type="button" onClick={openWhatsAppWeb}>
                   Abrir WhatsApp Web
                 </button>
               </div>
             </header>
 
-            <div className={styles.messageArea}>
+            <div ref={scope} className={styles.messageArea}>
+              {finding&&<div className={styles.findBar}>
+                <input type="search" aria-label="Pesquisar mensagens" placeholder="Pesquisar mensagens" autoFocus value={needle}
+                  onKeyDown={e=>{if(e.key==='Escape')find(false);if(e.key==='Enter'&&hits.length)locate(m=>(m+1)%hits.length)}}
+                  onChange={e=>{search(e.target.value);locate(0)}}/>
+                <span role="status">{hits.length?(match%hits.length)+1:0} / {hits.length}</span>
+                <button aria-label="Anterior" disabled={!hits.length} onClick={()=>locate(m=>(m+hits.length-1)%hits.length)}>↑</button>
+                <button aria-label="Próxima" disabled={!hits.length} onClick={()=>locate(m=>(m+1)%hits.length)}>↓</button>
+                <button aria-label="Fechar busca" onClick={()=>find(false)}>×</button>
+              </div>}
               {messages.length === 0 ? (
                 <div className={styles.chatEmpty}>
                   <div className={styles.chatEmptyIcon}>💬</div>
@@ -938,7 +975,7 @@ export function InboxWorkspace({
               ) : (
                 messages.map((message) => (
                   <article
-                    key={message.id}
+                    key={message.id} data-found={message.id===hit}
                     className={message.direction === 'outbound' ? styles.outboundMessage : styles.inboundMessage}
                   >
                     {message.text && (

@@ -11,6 +11,20 @@ export function useInboxLists(index:{byThread:Map<string,InboxMessage[]>}){
  const [read,setRead]=useState<Map<string,Seen>>(new Map());
  const [revision,refresh]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [ready,setReady]=useState(false);
+ const storeKey='harpia:inbox:favoritas:'+user?.id;
+ const [favorites,saveFavorites]=useState<string[]>([]);
+ useEffect(()=>{
+   try{const rows=JSON.parse(localStorage.getItem(storeKey)||'[]');
+     saveFavorites(Array.isArray(rows)?rows.filter(x=>typeof x==='string'):[]);
+   }catch{saveFavorites([])}
+ },[storeKey]);
+ function favorite(id:string){return favorites.includes(id)}
+ function toggleFavorite(id:string){
+   if(!user?.id)return;
+   const next=favorite(id)?favorites.filter(x=>x!==id):[...favorites,id];
+   try{localStorage.setItem(storeKey,JSON.stringify(next));saveFavorites(next)}
+   catch{setError('O navegador não conseguiu salvar a preferência.')}
+ }
  const [tab,setTab]=useState('Todos'),[tag,setTag]=useState('');
  useEffect(()=>{
   if(!user?.id)return;
@@ -47,7 +61,7 @@ export function useInboxLists(index:{byThread:Map<string,InboxMessage[]>}){
   const closed=!!flag?.closed_at&&(!last||Date.parse(flag.closed_at)>=Date.parse(last.createdAt));
   const waiting=last?.direction==='outbound';
   const labels=flag?.labels||[];
-  return {closed,unread,waiting,labels,visible:(closed===(tab==='Fechados'))&&(!tag||labels.includes(tag))&&(tab!=='Não lidas'||unread>0)&&(tab!=='Em aberto'||!waiting)&&(tab!=='Aguardando'||waiting)};
+  return {closed,unread,waiting,labels,visible:(closed===(tab==='Fechados'))&&(!tag||labels.includes(tag))&&(tab!=='Não lidas'||unread>0)&&(tab!=='Abertos'||!waiting)&&(tab!=='Etiquetas'||labels.length>0)&&(tab!=='Favoritas'||favorite(c.id))&&(tab!=='Aguardando'||waiting)};
  }
  async function mark(id:string){
   if(!user?.id||!ready)return;
@@ -59,16 +73,16 @@ export function useInboxLists(index:{byThread:Map<string,InboxMessage[]>}){
   const {error}=await requireSupabase().from('harpia_inbox_reads').upsert(item,{onConflict:'user_id,conversation_id'});
   if(!error)setRead(m=>new Map(m).set(id,item));else setError('Não foi possível atualizar a leitura.');
  }
- async function change(ids:string[],labels?:string[]){
+ async function change(ids:string[],labels?:string[],closing=tab!=='Fechados'){
   if(!ids.length||busy||!ready)return false;
   setBusy(true);setError('');
   try{
-   const changes=ids.map(conversation_id=>labels?{conversation_id,labels}:{conversation_id,closed_at:tab==='Fechados'?null:new Date().toISOString()});
+   const changes=ids.map(conversation_id=>labels?{conversation_id,labels}:{conversation_id,closed_at:closing?new Date().toISOString():null});
    const {data,error}=await requireSupabase().from('harpia_inbox_status').upsert(changes,{onConflict:'conversation_id',defaultToNull:false}).select('*');
    if(error||data?.length!==ids.length)throw Error();
    setFlags(m=>{const next=new Map(m);for(const row of data)next.set(row.conversation_id,row);return next});
    return true
   }catch{setError('Não foi possível confirmar a atualização. Recarregue a lista.');return false}finally{setBusy(false)}
  }
- return {info,mark,change,tab,setTab,tag,setTag,busy:busy||!ready,error,retry:()=>refresh(n=>n+1),labels:[...new Set([...flags.values()].flatMap(s=>s.labels))].sort()};
+ return {favorite,toggleFavorite,info,mark,change,tab,setTab,tag,setTag,busy:busy||!ready,error,retry:()=>refresh(n=>n+1),labels:[...new Set([...flags.values()].flatMap(s=>s.labels))].sort()};
 }

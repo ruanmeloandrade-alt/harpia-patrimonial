@@ -24,7 +24,7 @@ export async function runCampaign<T extends Run>(initial:T,ops:{
   job=await ops.change(job,{in_flight:true});
   // A transport timeout has an uncertain outcome. Never retry that recipient automatically.
   let status:Result='review';
-  try{status=ops.stopped()?'skipped':await ops.deliver(job,i)}catch{/* review */}
+  try{status=await ops.deliver(job,i)}catch{/* review */}
   job=await ops.change(job,{in_flight:false,outcomes:[...job.outcomes,status]});
   if(status==='review'||ops.stopped())break;
   if(i+1<job.recipient_ids.length)await ops.sleep(job.intervals_ms[i%job.intervals_ms.length]);

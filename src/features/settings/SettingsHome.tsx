@@ -1,3 +1,4 @@
+import { createInternalUser } from '../users/user-service';
 import { useState } from "react";
 import { AppLink, useAppRouter } from "../../core/router/router";
 import { useAuth } from "../../core/auth/AuthProvider";
@@ -65,7 +66,8 @@ export function SettingsHome({settings,loading,error,onSave,advanced,users,integ
         </section>}
         {settings&&<Schedule key={settings.id} value={settings} allowed={canManage} save={onSave}/>}
         {canSeeUsers&&<section className={card}>
-          <h2 className="font-semibold">Contas e acessos</h2>
+          <h2 className="font-semibold">Contas e workspaces</h2>
+          {auth.hasPermission('users.manage')&&settings&&<SupportAccess workspace={settings.company_name || 'Hárpia Patrimonial'} />}
           <Button variant="outline" onClick={users}>Usuários e acessos</Button>
         </section>}
       </>}
@@ -121,4 +123,45 @@ function Schedule({value,allowed,save}:{value: OrganizationSettings; allowed:boo
       {saved && <p role="status">Configurações salvas.</p>}
       {problem && <p role="alert" className="text-destructive">{problem}</p>}
     </form>;
+}
+
+function SupportAccess({workspace}:{workspace:string}) {
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState('');
+  async function submit(event:React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if(busy)return;
+    const form=event.currentTarget;
+    const values=new FormData(form);
+    const fullName=String(values.get('name')||'').trim();
+    if(fullName.length<2){setNotice('Informe o nome completo.');return}
+    setBusy(true);
+    setNotice('');
+    try {
+      const result=await createInternalUser({fullName,email:String(values.get('email')||'').trim(),
+        password:String(values.get('password')||''),groupIds:[],permissionOverrides:[]});
+      form.reset();
+      setNotice(result.warning||result.accessApplied===false?'Conta criada. Revise o acesso em Usuários e acessos.':'Acesso criado. Configure as permissões em Usuários e acessos.');
+    }catch{
+      setNotice('Não foi possível confirmar a criação. Confira a lista de usuários antes de tentar novamente.');
+    }finally{
+      const field=form.elements.namedItem('password');
+      if(field instanceof HTMLInputElement)field.value='';
+      setBusy(false);
+    }
+  }
+  return <form onSubmit={submit} className="space-y-3">
+    <label className="block space-y-1 text-sm">Tipo de acesso
+      <select className="block w-full rounded-md border bg-background p-2" disabled>
+        <option>Criar conta de suporte neste workspace · {workspace}</option>
+      </select>
+    </label>
+    <div className="grid gap-3 sm:grid-cols-3">
+        <label className="space-y-1 text-sm">Nome<Input name="name" minLength={2} maxLength={120} required /></label>
+        <label className="space-y-1 text-sm">E-mail<Input name="email" type="email" required /></label>
+        <label className="space-y-1 text-sm">Senha inicial<Input name="password" type="password" autoComplete="new-password" minLength={8} required /></label>
+      </div>
+    <Button type="submit" disabled={busy}>{busy?'Criando…':'Criar acesso'}</Button>
+    {notice&&<p role="status">{notice}</p>}
+  </form>
 }

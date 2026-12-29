@@ -65,6 +65,7 @@ export interface SalesBotExecutionLog {
   currentBlockId?: string;
   resumeMode?: SalesBotResumeMode;
   resumeAt?: string;
+  serverManaged?: boolean;
   resumeClaimToken?: string;
   resumeClaimedUntil?: string;
   error?: string;

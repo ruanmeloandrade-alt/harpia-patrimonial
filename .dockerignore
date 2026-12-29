@@ -4,6 +4,7 @@
 !tsconfig.json
 !index.html
 !server.mjs
+!campaign-worker.mjs
 !scripts/
 scripts/*
 !scripts/build-agenda.mjs

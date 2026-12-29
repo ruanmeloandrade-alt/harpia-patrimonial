@@ -215,7 +215,7 @@ Na referência, 16 controles e 0 diálogos no código. Na Hárpia, 23 controles 
 
 ### Configurar
 
-Na referência, 24 controles e 1 diálogos no código. Na Hárpia, 50 controles e 1 diálogos nos arquivos correspondentes.
+Na referência, 24 controles e 1 diálogos no código. Na Hárpia, 51 controles e 1 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
@@ -229,13 +229,13 @@ Na referência, 24 controles e 1 diálogos no código. Na Hárpia, 50 controles 
 | Recuperar conexão | EvolutionConnectPanel.tsx:510 | WhatsAppConnectPanel.tsx:164 |
 | Remover instância | EvolutionConnectPanel.tsx:514 | Conferir |
 | Tutoriais | configurar.tsx:32 | SettingsWorkspace.tsx:388 |
-| Sair | configurar.tsx:32 | SettingsHome.tsx:38 |
-| Geral | configurar.tsx:33 | SettingsHome.tsx:39 |
-| Notificações | configurar.tsx:33 | SettingsHome.tsx:39 |
-| Conectar por QR Code | configurar.tsx:101 | SettingsHome.tsx:58 |
+| Sair | configurar.tsx:32 | SettingsHome.tsx:39 |
+| Geral | configurar.tsx:33 | SettingsHome.tsx:40 |
+| Notificações | configurar.tsx:33 | SettingsHome.tsx:40 |
+| Conectar por QR Code | configurar.tsx:101 | SettingsHome.tsx:59 |
 | Fechar | configurar.tsx:101 | UsersPage.tsx:350 |
 | Desconectar OpenAI | configurar.tsx:111 | Conferir |
-| Salvar horário | configurar.tsx:130 | SettingsHome.tsx:120 |
+| Salvar horário | configurar.tsx:130 | SettingsHome.tsx:122 |
 | Criar acesso | configurar.tsx:150 | Conferir |
 
 ### Tutoriais
@@ -482,7 +482,7 @@ Na referência, 38 controles e 4 diálogos no código. Na Hárpia, 19 controles 
 | Detalhes da campanha | SlimAudienceReport.tsx:76 | Conferir |
 | Abrir conversa | SlimAudienceReport.tsx:83 | Conferir |
 | Tentar novamente | SlimMassBroadcastPanel.tsx:144 | Conferir |
-| Enviar disparo | SlimMassBroadcastPanel.tsx:175 | MassBroadcastPanel.tsx:124 |
+| Enviar disparo | SlimMassBroadcastPanel.tsx:175 | MassBroadcastPanel.tsx:133 |
 | Clientes | crm.publicos.tsx:132 | Conferir |
 | Criar público | crm.publicos.tsx:137 | SavedAudiences.tsx:97 |
 | Criar primeiro público | crm.publicos.tsx:192 | Conferir |
@@ -501,7 +501,7 @@ Na referência, 38 controles e 4 diálogos no código. Na Hárpia, 19 controles 
 
 ### Inbox
 
-Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 38 controles e 1 diálogos nos arquivos correspondentes.
+Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 50 controles e 2 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
@@ -509,8 +509,8 @@ Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 38 controles 
 | Tentar carregar funis novamente | LeadWhatsappOrigin.tsx:54 | Conferir |
 | Gravar áudio para enviar | SlimInboxVoiceControls.tsx:60 | Conferir |
 | Ditado: transformar fala em texto sem enviar áudio | SlimInboxVoiceControls.tsx:61 | Conferir |
-| Cancelar | SlimInboxVoiceControls.tsx:64 | Conferir |
-| Descartar gravação | SlimInboxVoiceControls.tsx:66 | InboxWorkspaceCore.tsx:979 |
+| Cancelar | SlimInboxVoiceControls.tsx:64 | CreateGroup.tsx:55 |
+| Descartar gravação | SlimInboxVoiceControls.tsx:66 | InboxWorkspaceCore.tsx:1016 |
 | Enviar áudio | SlimInboxVoiceControls.tsx:66 | Conferir |
 | Fechar | SlimInboxVoiceControls.tsx:69 | InboxMedia.tsx:284 |
 | Tarefas do cliente | LeadCalendarTasks.tsx:39 | Conferir |
@@ -520,15 +520,15 @@ Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 38 controles 
 | Configurações | LeadProfilePanel.tsx:371 | Conferir |
 | Adicionar campo | LeadProfilePanel.tsx:875 | Conferir |
 | Salvar arquivos deste lead | LeadProfilePanel.tsx:937 | Conferir |
-| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:639 |
-| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:640 |
+| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:659 |
+| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:660 |
 | Tentar novamente | InboxPage.legacy.tsx:1542 | Conferir |
 | Todos | InboxPage.legacy.tsx:1748 | Conferir |
 | Todas as etiquetas | InboxPage.legacy.tsx:1793 | Conferir |
 | Voltar | InboxPage.legacy.tsx:2921 | Conferir |
 | Abrir conversa no WhatsApp Web/Desktop | InboxPage.legacy.tsx:2965 | Conferir |
 | Marcar resolvido | InboxPage.legacy.tsx:2984 | Conferir |
-| Fechar busca | InboxPage.legacy.tsx:3035 | Conferir |
+| Fechar busca | InboxPage.legacy.tsx:3035 | InboxWorkspaceCore.tsx:967 |
 | Excluir lead | InboxPage.legacy.tsx:3407 | Conferir |
 | Reagir | InboxPage.legacy.tsx:3579 | Conferir |
 | Mais opções | InboxPage.legacy.tsx:3642 | Conferir |

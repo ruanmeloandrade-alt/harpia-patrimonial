@@ -31,6 +31,7 @@ import {
   unconfiguredSalesBotRuntimeDependencies,
 } from '../features/automations';
 import { resetF05SharedStorage } from '../features/automations/f05Storage';
+import { inboxBotServer } from './integrations/inboxBotServer';
 import { SupabaseAutomationWebhook } from './integrations/supabaseAutomationWebhook';
 import { SupabaseWhatsAppTransport } from './integrations/supabaseWhatsAppTransport';
 import { SupabaseFavoritesStore } from './integrations/supabaseFavoritesStore';
@@ -398,7 +399,7 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
 
         setCrmService(crm);
         setInboxService(inbox);
-        setInboxAutomationPort(canUseInbox ? automationPort : null);
+        setInboxAutomationPort(canUseInbox ? inboxBotServer(automationPort) : null);
         setCommercialMetricsProvider(
           new CrmSnapshotMetricsProvider(new CrmRepositorySnapshotSource(crmRepository), catalogRepository),
         );
@@ -502,7 +503,7 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
             const port = salesBotCommandRef.current;
             if (port && conversationId) {
               const paused = listSalesBotExecutions().filter((execution) =>
-                execution.status === 'paused' && execution.conversationId === conversationId
+                !execution.serverManaged && execution.status === 'paused' && execution.conversationId === conversationId
               );
               paused.forEach((execution) => {
                 void port.resume({

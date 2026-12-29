@@ -1,4 +1,5 @@
 import express from 'express';
+import {registerCampaignRoutes} from './campaign-worker.mjs';
 import path from 'node:path';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -45,8 +46,10 @@ app.use('/api/crm',async (req,res,next)=>{
  if(profile.error||grants.error)return res.sendStatus(503);
  if(profile.data?.account_type!=='internal'||!profile.data.is_active||!grants.data?.length)return res.sendStatus(403);
  res.locals.db=db;
+ res.locals.owner=user.id;
  next();
 });
+registerCampaignRoutes(app);
 async function fetchAll(db,relation,fields){
  const result=[];
  for(let i=0;;i+=250){

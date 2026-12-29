@@ -1,3 +1,4 @@
+import { type ReplyWait, inbound, findChat, nextReply, sendText, rotate, validationMatches, runAction, conditionData, pauseForHours } from '../_shared/salesbot-steps.ts';
 import { salesBotNextBlock, salesBotConditionRoute } from '../_shared/salesbot-flow.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.116.0';
 
@@ -5,7 +6,7 @@ type Json = Record<string, unknown>;
 type Result = { status: 'accepted' | 'rejected' | 'not_configured'; executionId?: string; reason?: string; data?: Json };
 type Block = { id: string; type: string; label?: string; config?: Json; nextBlockId?: string | null; falseNextBlockId?: string | null; routes?: Record<string, string | null> };
 type Bot = { id: string; status: string; blocks?: Block[] };
-type Execution = {
+type Execution = { waitReply?:ReplyWait; waitHours?:string;
   id: string;
   botId: string;
   leadId?: string;
@@ -129,7 +130,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || namedKey('SUPABASE_SECRET_KEYS');
   const schedulerToken = req.headers.get('x-f05-scheduler-token') ?? '';
-  if (!supabaseUrl || !serviceKey) return respond({ ok: false, message: 'Configuração interna incompleta.' }, 503);
+  if (supabaseUrl !== 'https://desxomqvtjaymwwxivwq.supabase.co' || !serviceKey) return respond({ ok: false, message: 'Configuração interna incompleta.' }, 503);
   if (!schedulerToken) return respond({ ok: false, message: 'Token de scheduler ausente.' }, 401);
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -188,10 +189,16 @@ Deno.serve(async (req) => {
     return { value: Array.isArray(data.value) ? data.value as T[] : [], revision: Number(data.revision) };
   }
 
-  async function patchExecution(executionId: string, patch: Partial<Execution>): Promise<Execution> {
+  async function patchExecution(executionId: string, patch: Partial<Execution>, expectedClaim?:string): Promise<Execution> {
     const row = await loadRow<Execution>(EXEC_KEY);
     const current = row.value.find((item) => item.id === executionId);
     if (!current) throw new Error('Execução não encontrada.');
+    if(patch.resumeClaimToken&&(current.status!=='paused'||current.resumeMode!=='next_block'||!current.resumeAt||
+      Date.parse(current.resumeAt)>Date.now()||Date.parse(current.resumeClaimedUntil||'')>Date.now()))
+      throw Error('A execução perdeu a reserva.');
+    if(patch.status==='running'&&(expectedClaim!==current.resumeClaimToken||current.status!=='paused'||current.resumeMode!=='next_block'||!current.resumeClaimToken))
+      throw Error('Retomada cancelada.');
+    if(current.status==='paused'&&!current.resumeAt&&patch.status!=='running')return current;
     const updated = { ...current, ...patch };
     const nextValue = row.value.map((item) => item.id === executionId ? updated : item);
     const { data, error } = await db.from('f05_shared_storage')
@@ -228,6 +235,9 @@ Deno.serve(async (req) => {
     const claimUntil = original.resumeClaimedUntil ? Date.parse(original.resumeClaimedUntil) : 0;
     if (Number.isFinite(claimUntil) && claimUntil > Date.now()) return { status: 'rejected', executionId, reason: 'Execução já reservada por outro worker.' };
 
+    const reply=original.waitReply?await nextReply(db,original.waitReply,original.leadId):null;
+    if(original.waitReply&&!reply)return { status:'accepted',executionId,data:{runtimeStatus:'paused'} };
+    if(original.waitHours&&await pauseForHours(db,original.waitHours))return { status:'accepted',executionId,data:{runtimeStatus:'paused'} };
     const claimToken = crypto.randomUUID();
     try {
       await patchExecution(executionId, {
@@ -255,13 +265,23 @@ Deno.serve(async (req) => {
       return { status: 'rejected', executionId, reason: 'Bloco de retomada não encontrado.' };
     }
 
-    const context = original.runtimeContext ?? {};
+    const context:Json = {...original.runtimeContext};
+    if(reply)Object.assign(context,{message:reply.text,text:reply.text,messageId:reply.id,messageCreatedAt:reply.at,salesBotButtonId:reply.choice,salesBotEvent:'customer_reply'});
     const leadId = original.leadId;
     const conversationId = original.conversationId;
-    await patchExecution(executionId, { status: 'running', resumeMode: undefined, resumeAt: undefined, resumeClaimToken: undefined, resumeClaimedUntil: undefined, error: undefined, action: 'Execução retomada pelo scheduler.' });
+    await patchExecution(executionId, { status: 'running', waitReply:undefined,waitHours:undefined,resumeMode: undefined, resumeAt: undefined, resumeClaimToken: undefined, resumeClaimedUntil: undefined, error: undefined, action: 'Execução retomada pelo scheduler.' },claimToken);
 
     try {
-      let currentId = salesBotNextBlock(blocks, blocks[currentIndex]);
+      const previous=blocks[currentIndex];
+      let currentId:string|null = salesBotNextBlock(blocks,previous);
+      if(reply&&original.waitReply){
+        if(original.waitReply.blockId!==previous.id)throw Error('O bloco em espera mudou.');
+        if(original.waitReply.kind==='validation')currentId=previous.id;
+        if(original.waitReply.kind==='buttons'){
+          if(!previous.routes?.[reply.choice])throw Error('Botão sem rota.');
+          currentId=previous.routes[reply.choice];
+        }
+      }
       let steps = 0;
       while (currentId) {
         if (++steps > 1000) throw new Error('Limite de execução do grafo excedido.');
@@ -278,8 +298,31 @@ Deno.serve(async (req) => {
           await emitSalesBotAutomationEvent('salesbot_done', { ...original, status: 'completed', runtimeContext: context, finishedAt: nowIso() });
           return { status: 'accepted', executionId, data: { runtimeStatus: 'completed' } };
         }
+        if(block.type==='distribution'){
+          currentId=await rotate(db,bot.id,block);
+          continue;
+        }
+        const pauseReply=async(w:ReplyWait):Promise<Result>=>{
+          await patchExecution(executionId, {status:'paused',resumeMode:'next_block',resumeAt:nowIso(),waitReply:w,runtimeContext:context,action:'Aguardando resposta do cliente.'});
+          return {status:'accepted',executionId:executionId,data:{runtimeStatus:'paused'}};
+        };
+        if(block.type==='validation'||(block.type==='delay'&&config.pauseMode==='customer_reply')){
+          const response=inbound(context);
+          if(block.type==='validation'&&response){
+            if(!validationMatches(text(config.validationType),response,{config}))currentId=block.falseNextBlockId??null;
+            continue;
+          }
+          const chat=await findChat(db,leadId,conversationId);
+          if(!chat)throw Error('Defina uma conversa individual para aguardar uma resposta.');
+          return await pauseReply({kind:block.type==='validation'?'validation':'reply',blockId:block.id,chat:chat.id,since:nowIso(),choices:[]});
+        }
+        if(block.type==='delay'&&(config.pauseMode==='during_business'||config.pauseMode==='outside_business')){
+          if(!await pauseForHours(db,config.pauseMode))continue;
+          await patchExecution(executionId, {status:'paused',resumeMode:'next_block',resumeAt:nowIso(),waitHours:config.pauseMode,runtimeContext:context,action:'Aguardando mudança do horário de atendimento.'});
+          return {status:'accepted',executionId:executionId,data:{runtimeStatus:'paused'}};
+        }
         if (block.type === 'condition') {
-          const result = salesBotConditionRoute(block, context, evaluateCondition);
+          const result = salesBotConditionRoute(block, await conditionData(db,leadId,context), evaluateCondition);
           currentId = result.matched ? (result.ruleId ? block.routes?.[result.ruleId] ?? currentId : currentId) : block.falseNextBlockId ?? null;
           continue;
         }
@@ -297,14 +340,16 @@ Deno.serve(async (req) => {
         }
 
         let result: Result;
-        if (block.type === 'message') {
-          result = { status: 'not_configured', reason: 'Canal de mensagem real ainda não conectado.' };
-        } else if (block.type === 'ai_agent') {
+        if(block.type==='message'){
+          const dispatch=await sendText(db,executionId,block,leadId,conversationId);
+          if(dispatch.pending)return await pauseReply(dispatch.pending);
+          result=dispatch.result;
+        }else if (block.type === 'ai_agent') {
           await patchExecution(executionId, { aiAgentId: text(config.agentId) });
           result = await callRuntime('invoke_ai', { agentId: text(config.agentId), context });
         } else if (block.type === 'chain_flow') {
           result = await callRuntime('start_salesbot', { botId: text(config.botId), leadId, conversationId, context });
-        } else if (block.type === 'webhook') {
+        } else if (block.type === 'webhook'||(block.type==='action'&&config.actionType==='webhook')) {
           try {
             const method = (text(config.method) || 'POST').toUpperCase();
             if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) result = { status: 'rejected', reason: 'Método de webhook não permitido.' };
@@ -318,34 +363,7 @@ Deno.serve(async (req) => {
           } catch (error) {
             result = { status: 'rejected', reason: error instanceof Error ? error.message : 'Falha no webhook.' };
           }
-        } else {
-          if (!leadId) result = { status: 'rejected', reason: 'Lead obrigatório para ação CRM.' };
-          else {
-            const actionMap: Record<string, string> = {
-              move_stage: 'move_stage',
-              assign_owner: 'assign_owner',
-              create_task: 'create_task',
-              update_field: 'update_field',
-              tag: text(config.operation).toLowerCase() === 'remove' ? 'remove_tag' : 'add_tag',
-            };
-            const actionType = actionMap[block.type];
-            if (!actionType) result = { status: 'rejected', reason: `Bloco ${block.type} não suportado na retomada server-side.` };
-            else {
-              const crmConfig: Json = block.type === 'move_stage'
-                ? { stageId: config.stageId }
-                : block.type === 'assign_owner'
-                  ? { userId: config.userId }
-                  : block.type === 'create_task'
-                    ? { title: config.title }
-                    : block.type === 'update_field'
-                      ? { fieldId: config.fieldId, value: config.fieldValue }
-                      : { tagId: config.tagId };
-              const { data, error } = await db.rpc('admin_apply_crm_automation_action', { p_lead_id: leadId, p_action_type: actionType, p_config: crmConfig });
-              result = error ? { status: 'rejected', reason: error.message } : { status: 'accepted', data: data && typeof data === 'object' ? data as Json : {} };
-            }
-          }
-        }
-
+        } else result=await runAction(db,block,executionId,leadId,conversationId);
         if (result.status !== 'accepted') {
           const paused = result.status === 'not_configured';
           await patchExecution(executionId, {
@@ -389,11 +407,14 @@ Deno.serve(async (req) => {
     if (!Number.isFinite(resumeAt) || resumeAt > now) return false;
     const claimUntil = item.resumeClaimedUntil ? Date.parse(item.resumeClaimedUntil) : 0;
     return !Number.isFinite(claimUntil) || claimUntil <= now;
-  }).slice(0, 25);
+  });
+  const pageCount=Math.max(1,Math.ceil(due.length/25));
+  const first=25*(Math.floor(now/30000)%pageCount);
+  const batch=due.slice(first,first+25);
 
   const results: Array<{ executionId: string; status: string; reason?: string }> = [];
-  for (const execution of due) {
-    const result = await resumeExecution(execution.id);
+  for (const execution of batch) {
+    const result:Result = await resumeExecution(execution.id).catch(()=>({status:'rejected' as const,reason:'Falha ao retomar execução.'}));
     results.push({ executionId: execution.id, status: result.status, reason: result.reason });
   }
 

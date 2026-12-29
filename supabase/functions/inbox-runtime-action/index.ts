@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || namedKey('SUPABASE_SECRET_KEYS');
   const authorization = req.headers.get('Authorization');
 
-  if (!supabaseUrl || !publishableKey || !serviceKey || !authorization) {
+  if (supabaseUrl !== 'https://desxomqvtjaymwwxivwq.supabase.co' || !publishableKey || !serviceKey || !authorization) {
     return response({ status: 'rejected', reason: 'Configuração interna incompleta.' }, 503);
   }
 
@@ -72,14 +72,20 @@ Deno.serve(async (req) => {
     ? body.context
     : {};
 
-  if (!id) return response({ status: 'rejected', reason: 'Seleção obrigatória.' }, 400);
-  if (action === 'start_salesbot' && !allowed.has('salesbot.manage') && !allowed.has('inbox.manage')) {
-    return response({ status: 'rejected', reason: 'Sem permissão para iniciar SalesBot.' }, 403);
+  if (!id && action!=='pause_salesbot') return response({ status: 'rejected', reason: 'Seleção obrigatória.' }, 400);
+  if (action==='start_salesbot'||action==='pause_salesbot') {
+    if (!allowed.has('inbox.manage') || !allowed.has('salesbot.manage')) {
+      return response({status:'rejected',reason:'Permissões de Inbox e Salesbot necessárias.'},403);
+    }
+    if(!leadId||!conversationId)return response({status:'rejected',reason:'Conversa e lead obrigatórios.'},400);
+    const thread=await caller.from('inbox_conversations').select('id').eq('id',conversationId).eq('lead_id',leadId)
+      .eq('channel','whatsapp').eq('provider','whatsapp_web').single();
+    if(thread.error||!thread.data)return response({status:'rejected',reason:'Conversa indisponível.'},403);
   }
   if (action === 'invoke_ai' && !allowed.has('ai.manage') && !allowed.has('inbox.manage')) {
     return response({ status: 'rejected', reason: 'Sem permissão para iniciar Agente IA.' }, 403);
   }
-  if (!['start_salesbot', 'invoke_ai'].includes(action)) {
+  if (!['start_salesbot', 'pause_salesbot', 'invoke_ai'].includes(action)) {
     return response({ status: 'rejected', reason: 'Ação inválida.' }, 400);
   }
 
@@ -90,7 +96,8 @@ Deno.serve(async (req) => {
       Authorization: `Bearer ${serviceKey}`,
     },
     body: JSON.stringify(action === 'start_salesbot'
-      ? { action, botId: id, leadId, conversationId, context }
+      ? { action, botId: id, leadId, conversationId, context: {}, fromInbox: true }
+      : action === 'pause_salesbot' ? {action,leadId,conversationId}
       : { action, agentId: id, leadId, conversationId, context }),
     redirect: 'manual',
     signal: AbortSignal.timeout(45000),
