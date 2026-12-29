@@ -1,3 +1,4 @@
+import {crmLink,internalPath,linkedSearch} from './crm-routes';
 import { AnchorHTMLAttributes, createContext, MouseEvent, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 type NavigateOptions = { replace?: boolean };
@@ -11,7 +12,7 @@ type RouterContextValue = {
 const RouterContext = createContext<RouterContextValue | null>(null);
 
 function currentLocation() {
-  return { pathname: window.location.pathname || '/', search: window.location.search };
+  return { pathname: internalPath(window.location.pathname || '/'), search: linkedSearch(window.location.pathname,window.location.search) };
 }
 
 export function RouterProvider({ children }: PropsWithChildren) {
@@ -24,14 +25,15 @@ export function RouterProvider({ children }: PropsWithChildren) {
   }, []);
 
   const navigate = useCallback((to: string, options?: NavigateOptions) => {
+    to=crmLink(to);
     const current = `${window.location.pathname}${window.location.search}`;
     if (current === to) return;
     // Pages serves the public site and the client portal from separate entry points.
     const internal = /^\/(?:interno|sistema)(?:\/|$)/;
-    if (internal.test(window.location.pathname)) {
+    if (internal.test(internalPath(window.location.pathname))) {
       const destination = new URL(to, window.location.href);
       if (destination.origin !== window.location.origin) return;
-      if (!internal.test(destination.pathname)) {
+      if (!internal.test(internalPath(destination.pathname))) {
         if (options?.replace) window.location.replace(destination.href);
         else window.location.assign(destination.href);
         return;
@@ -65,7 +67,7 @@ export function AppLink({ href, onClick, ...props }: AnchorHTMLAttributes<HTMLAn
     navigate(href);
   }
 
-  return <a {...props} href={href} onClick={handleClick} />;
+  return <a {...props} href={href ? crmLink(href) : href} onClick={handleClick} />;
 }
 
 export function Navigate({ to, replace = true }: { to: string; replace?: boolean }) {

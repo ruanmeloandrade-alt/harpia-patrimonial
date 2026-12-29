@@ -153,10 +153,10 @@
   gap: 8px;
 }
 
-.workspace input,
-.workspace select,
-.workspace textarea,
-.workspace button {
+.workspace input:not(:where(.hp-funnel input)),
+.workspace select:not(:where(.hp-funnel select)),
+.workspace textarea:not(:where(.hp-funnel textarea)),
+.workspace button:not(:where(.hp-funnel button)) {
   font: inherit;
 }
 
@@ -2943,3 +2943,7 @@
   }
 }
 
+
+.workspace:has(:global(.hp-funnel)){padding:16px;min-height:100dvh}.crmPro:has(:global(.hp-funnel)){grid-template-rows:auto 1fr;align-content:start;gap:12px}.crmPro :global(.hp-funnel h1){font-size:1.3rem;font-weight:750}.crmPro :global(.hp-funnel button){justify-content:center}@media(max-width:720px){.workspace:has(:global(.hp-funnel)){padding:0}.crmPro :global(.hp-funnel input){max-width:calc(100vw - 42px)}}
+
+.crmPro :global(.hp-funnel button.text-xs),.crmPro :global(.hp-funnel input.text-xs){font-size:12px;font-weight:500}.crmPro :global(.hp-funnel button.rounded-md){border-radius:12px}.crmPro :global(.hp-funnel .fluxo-funnel-header){padding-block:2px}.crmPro :global(.hp-funnel .fluxo-funnel-header select){font-size:12px}.crmPro :global(.hp-funnel button svg){flex-shrink:0}

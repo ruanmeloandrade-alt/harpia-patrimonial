@@ -1,3 +1,10 @@
+import { DashboardHeader } from './DashboardHeader';
+import { DashboardPeriodPicker, buildPreset } from './DashboardPeriodPicker';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../shared/crm/dialog';
+import { Button } from '../../shared/crm/button';
+import { Settings2 } from 'lucide-react';
+import { requireSupabase } from '../../core/supabase/client';
+import '../agenda/agenda.css';
 import { useEffect, useState } from 'react';
 import { CATALOG_CHANGED_EVENT, type CatalogRepository } from '../catalog/catalogRepository';
 import {
@@ -30,7 +37,7 @@ const labels = {
 type Key = keyof typeof labels;
 const keys = Object.keys(labels) as Key[];
 const pref = 'harpia_dashboard_kpis_v1';
-const defaults: Key[] = ['leads', 'activeProducts', 'inventoryValue', 'sold'];
+const defaults: Key[] = ['leads','sales','conversionRate','pipelineValue','proposals','negotiations'];
 function readPreferences(): Key[] {
   try {
     const raw = JSON.parse(localStorage.getItem(pref) || '[]');
@@ -85,6 +92,9 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
   const [snapshot, setSnapshot] = useState<DashboardSnapshot>();
   const [error, setError] = useState(false);
   const [version, refresh] = useState(0);
+  const [period,setPeriod]=useState(()=>buildPreset('30d'));
+  const [last,setLast]=useState(()=>new Date().toISOString());
+  const [syncError,setSyncError]=useState(false);
   const [selected, setSelected] = useState(readPreferences);
   const [draft, edit] = useState<Key[]>();
   const [warning, warn] = useState(false);
@@ -95,7 +105,25 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
       const current = ++seq;
       try {
         const data = await getDashboardSnapshot(catalogRepository, commercialProvider);
+        let failed=false;
+        if(commercialProvider){
+          const {data:{session}}=await requireSupabase().auth.getSession();
+          const qs=new URLSearchParams();
+          if(period.from)qs.set('from',period.from);
+          if(period.to)qs.set('to',period.to);
+          try{
+            if(!session)throw new Error('Sessão indisponível');
+            const res=await fetch('/api/crm/resumo?'+qs.toString(),{headers:{Authorization:'Bearer '+session.access_token},redirect:'error',cache:'no-store'});
+            if(!res.ok)throw new Error('Consulta indisponível');
+            const result=await res.json();
+            if(!Number.isInteger(result.count)||!Number.isInteger(result.totals?.won))throw new Error('Resposta inesperada');
+            Object.assign(data.commercial,{leads:result.count,sales:result.totals.won,conversionRate:result.count?result.totals.won/result.count:0,leadOrigins:result.origins,pipelineValue:result.pipelineValue,proposals:result.proposals,negotiations:result.negotiations});
+            Object.assign(data.commercialAvailability,{leads:true,sales:true,conversionRate:true,leadOrigins:true,pipelineValue:true,proposals:true,negotiations:true});
+          }catch{ failed=true;for(const k of ['leads','sales','conversionRate','leadOrigins','pipelineValue','negotiations','proposals'] as const)data.commercialAvailability[k]=false; }
+        }
         if (active && current === seq) {
+          setSyncError(failed);
+          setLast(new Date().toISOString());
           setSnapshot(data);
           setError(false);
         }
@@ -116,21 +144,21 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
       stop?.();
       window.removeEventListener(CATALOG_CHANGED_EVENT, load);
     };
-  }, [catalogRepository, commercialProvider, version]);
+  }, [catalogRepository, commercialProvider, version, period]);
   const a = snapshot?.commercialAvailability;
   const c = snapshot?.commercial;
   return (
-    <section className="hp-board">
-      <header>
-        <h1>Visão da carteira</h1>
-        <button onClick={() => refresh((n) => n + 1)}>Atualizar</button>
-        <button aria-expanded={!!draft} onClick={() => edit(draft ? undefined : selected)}>
-          Ajustar indicadores
-        </button>
-      </header>
+    <section className="hp-board hp-overview">
+      <div className="hp-agenda">
+       <DashboardHeader metrics={{read_status:error||syncError?'error':snapshot?'success':'loading',read_at:last,period_label:period.label,leads_loaded:snapshot?.commercialAvailability.leads?snapshot.commercial.leads:0}}
+         onSync={()=>refresh(n=>n+1)} onEdit={()=>edit(selected)} onPrint={()=>window.print()} syncBusy={!snapshot&&!error}
+         syncMessage={syncError?'Falha ao conferir o período. Atualize a consulta.':undefined}
+         periodSlot={<DashboardPeriodPicker value={period} onChange={setPeriod}/>}/>
+      </div>
       {draft && (
-        <fieldset>
-          <legend>Indicadores no painel</legend>
+        <Dialog open onOpenChange={o=>{if(!o)edit(undefined)}}><DialogContent className="sm:max-w-3xl max-h-[92dvh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Editar dashboard</DialogTitle><DialogDescription>Indicadores no painel</DialogDescription></DialogHeader>
+          <fieldset className="grid gap-3 sm:grid-cols-2">
           {keys.map((key) => (
             <label key={key}>
               <input
@@ -141,8 +169,7 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
               {labels[key]}
             </label>
           ))}
-          <button
-            disabled={!draft.length}
+          </fieldset><div className="flex justify-end gap-2"><Button variant="outline" onClick={()=>edit(undefined)}>Cancelar</Button><Button disabled={!draft.length}
             onClick={() => {
               try {
                 localStorage.setItem(pref, JSON.stringify(draft));
@@ -154,10 +181,7 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
               edit(undefined);
             }}
           >
-            Salvar
-          </button>
-          <button onClick={() => edit(undefined)}>Cancelar</button>
-        </fieldset>
+            Salvar alterações</Button></div></DialogContent></Dialog>
       )}
       {warning && <p role="status">A seleção vale apenas até recarregar a página.</p>}
       {error ? (
@@ -170,7 +194,7 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
             {selected.map((key) => {
               const value = cardValue(snapshot, key);
               return (
-                <article key={key}>
+                <article key={key}><button className="hp-kpi-config" aria-label="Configurar indicador" title="Configurar indicador" onClick={()=>edit(selected)}><Settings2 size={15}/></button>
                   <small>{labels[key]}</small>
                   <strong>{value ?? 'Indisponível'}</strong>
                 </article>

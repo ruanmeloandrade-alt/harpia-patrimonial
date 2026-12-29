@@ -3,6 +3,7 @@
 @source './CalendarWorkspace.tsx';
 @source './events.ts';
 @theme {
+  --radius-lg: .75rem;
   --color-primary: #174c3a;
   --color-primary-foreground:#fff;
   --color-background:#f6f5ef;
@@ -15,3 +16,14 @@
   --color-border:#dfdfd6;
   --color-destructive:#a43330;
 }
+
+@source "../crm/FunnelHeader.tsx";
+@source "../crm/CrmManagerButton.tsx";
+@source "../../shared/crm";
+@theme{--color-accent:#e6eee8;--color-popover:white;--color-input:#d6dbd8;--color-ring:#174c3a;--color-secondary:#e6eee8;--color-secondary-foreground:#113c2e;--color-popover-foreground:#152e25}
+
+@source "../crm/FunnelDialogs.tsx";
+
+@source "../dashboard/DashboardHeader.tsx";
+@source "../dashboard/DashboardPeriodPicker.tsx";
+@source "../dashboard/PortfolioBoard.tsx";

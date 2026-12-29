@@ -45,7 +45,7 @@ function CalendarioPage({canManage,leads=[],assignees}:Props) {
   const {navigate,search}=useAppRouter();
   const wanted=new URLSearchParams(search).get("lead");
   const [contact,setContact]=useState(wanted||"");
-  const [assignee,setAssignee]=useState("");
+
   const today = useMemo(() => new Date(), []);
   const [view, setView] = useState<ViewMode>("mes");
   const [cursor, setCursor] = useState(today);
@@ -75,7 +75,7 @@ function CalendarioPage({canManage,leads=[],assignees}:Props) {
     }
   }
   const createMutation = useMutation({
-    mutationFn: (payload: NewEventPayload) => addEvent(payload,contact||undefined,assignees.find(x=>x.id===assignee)),
+    mutationFn: (payload: NewEventPayload) => addEvent(payload,contact||undefined),
     onSuccess: async () => queryClient.invalidateQueries({ queryKey: ["tasks"] }),
   });
   const [notice,setNotice] = useState("");
@@ -94,7 +94,7 @@ function CalendarioPage({canManage,leads=[],assignees}:Props) {
       onError: (error) => setCreateError(error instanceof Error ? error.message : "Não foi possível criar o evento."),
     });
   };
-  const openNewEvent = (date: Date) => { if(!canManage){setNotice("Você só tem permissão para consultar a agenda.");return;}setContact("");setAssignee(""); setCreateError(null); const initial=new Date(date); if(view !== "dia" || date === cursor) initial.setHours(9,0,0,0); setDialogDate(initial); };
+  const openNewEvent = (date: Date) => { if(!canManage){setNotice("Você só tem permissão para consultar a agenda.");return;}setContact(""); setCreateError(null); const initial=new Date(date); if(view !== "dia" || date === cursor) initial.setHours(9,0,0,0); setDialogDate(initial); };
   const move = (direction: -1 | 1) => { if (view === "dia") return setCursor(addDays(cursor, direction)); if (view === "semana") return setCursor(addDays(cursor, 7 * direction)); const value = startOfMonth(cursor); value.setMonth(value.getMonth() + direction); setCursor(value); };
   const title = useMemo(() => { if (view === "dia") return `${DIAS_LONG[(cursor.getDay() + 6) % 7]}, ${cursor.getDate()} de ${MESES[cursor.getMonth()]}`; if (view === "semana") { const start = startOfWeek(cursor); const end = addDays(start, 6); return `${start.getDate()} ${MESES[start.getMonth()].slice(0, 3)} — ${end.getDate()} ${MESES[end.getMonth()].slice(0, 3)} ${end.getFullYear()}`; } return `${MESES[cursor.getMonth()]} ${cursor.getFullYear()}`; }, [cursor, view]);
 
@@ -107,7 +107,7 @@ function CalendarioPage({canManage,leads=[],assignees}:Props) {
     {view === "semana" && <WeekView cursor={cursor} today={today} eventsByDay={eventsByDay} holidays={holidays} onPick={openNewEvent} onOpen={openCalendarTask} onDelete={(id) => {if(!canManage){setNotice("Você só tem permissão para consultar a agenda.");return;}if(confirm("Excluir este compromisso da agenda?"))deleteMutation.mutate(id)}} />}
     {view === "dia" && <DayView cursor={cursor} eventsByDay={eventsByDay} holidays={holidays} onPick={openNewEvent} onOpen={openCalendarTask} onDelete={(id) => {if(!canManage){setNotice("Você só tem permissão para consultar a agenda.");return;}if(confirm("Excluir este compromisso da agenda?"))deleteMutation.mutate(id)}} />}
     {events.length === 0 && tasksQuery.isSuccess && <div className="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">Nenhum evento neste período. Crie um evento ou sincronize o CRM para preencher a agenda.</div>}
-  </div></div>{dialogDate && <NewEventDialog context={<><Field label="Contato"><select className="control" value={contact} onChange={e=>setContact(e.target.value)}><option value="">Sem vínculo</option>{leads.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field><Field label="Responsável"><select className="control" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Sem atribuição</option>{assignees.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></Field></>} initialDate={dialogDate} busy={createMutation.isPending} serverError={createError} onClose={() => { setDialogDate(null); setCreateError(null); }} onSave={saveEvent} />}{selectedEvent && <EventDetailsDialog event={selectedEvent} onClose={() => setSelectedEventId(null)} />}</div>;
+  </div></div>{dialogDate && <NewEventDialog context={contact ? <p className="text-sm">{leads.find(x=>x.id===contact)?.name}</p>:null} initialDate={dialogDate} busy={createMutation.isPending} serverError={createError} onClose={() => { setDialogDate(null); setCreateError(null); }} onSave={saveEvent} />}{selectedEvent && <EventDetailsDialog event={selectedEvent} onClose={() => setSelectedEventId(null)} />}</div>;
 }
 
 function EventCard({ event, onDelete, onOpen, compact = false }: { event: CalendarEvent; onDelete: (id: string) => void; onOpen: (id: string) => void; compact?: boolean }) { const color = KIND_COLOR[event.kind]; return <div role="button" tabIndex={0} className={cn("group flex min-w-0 cursor-pointer items-start gap-1 rounded-md px-1.5 py-1", color.bg)} onClick={(e) => { e.stopPropagation(); onOpen(event.id); }} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(event.id); } }}><div className="min-w-0 flex-1"><div className={cn("truncate font-medium", compact ? "text-[10px]" : "text-xs", color.text)}>{event.title}{event.status === "concluida" && " · Concluída"}</div><div className="truncate text-[9px] text-muted-foreground sm:text-[10px]">{fmtHour(event.start)}{event.leadName ? ` · ${event.leadName}` : ""}</div></div><button type="button" onClick={(e) => { e.stopPropagation(); onDelete(event.id); }} className="grid min-h-7 min-w-7 place-items-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-destructive md:opacity-60 md:group-hover:opacity-100" aria-label={`Excluir ${event.title}`}><Trash2 className="h-3 w-3" /></button></div>; }

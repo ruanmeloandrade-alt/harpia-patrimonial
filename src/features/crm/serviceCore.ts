@@ -74,7 +74,7 @@ export class CrmService {
     return () => this.eventSinks.delete(sink);
   }
 
-  createPipeline(name: string): Pipeline {
+  createPipeline(name: string,withStages=false): Pipeline {
     const cleanName = this.requireName(name, 'Nome do funil');
     const timestamp = nowIso();
     const pipeline: Pipeline = {
@@ -85,6 +85,10 @@ export class CrmService {
       updatedAt: timestamp,
     };
     this.state.pipelines.push(pipeline);
+    if(withStages){
+      const names=["Novo lead","Em contato","Qualificação","Proposta","Negociação","Venda realizada","Perdida"];
+      this.state.stages.push(...names.map((name,position)=>({id:createCrmId("stage"),pipelineId:pipeline.id,name,position,createdAt:timestamp,updatedAt:timestamp})));
+    }
     this.persist();
     return pipeline;
   }

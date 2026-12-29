@@ -27,7 +27,7 @@ export const KIND_COLOR: Record<CalendarEventKind, { bg: string; text: string; d
 export const KIND_LABEL: Record<CalendarEventKind, string> = {
  tarefa: "Tarefa",
  reuniao: "Reunião",
- evento: "Evento",
+ evento: "Visita",
 };
 
 export interface EventParticipant {

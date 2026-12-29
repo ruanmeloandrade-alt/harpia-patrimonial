@@ -17,7 +17,7 @@
   gap: 12px;
   margin-bottom: 24px;
 }
-.hp-board h1 {
+.hp-board h1:not(:where(.hp-agenda h1)) {
   font:
     clamp(26px, 3vw, 42px) Georgia,
     serif;
@@ -29,7 +29,7 @@
     serif;
   margin: 0 0 16px;
 }
-.hp-board button {
+.hp-board button:not(:where(.hp-agenda button)) {
   background: #214734;
   color: white;
   padding: 12px 16px;
@@ -89,3 +89,5 @@
 }
 .hp-board.hp-activity {min-height:0;padding-top:10px}
 .hp-activity :is(input[type=date],select) {width:auto;min-height:44px;max-width:100%;padding:8px;border:1px solid #819788;border-radius:8px}
+
+.hp-overview{max-width:1540px;padding:20px;margin-inline:auto}.hp-overview .hp-cards{gap:12px;grid-template-columns:repeat(6,minmax(0,1fr))}.hp-overview .hp-cards article{position:relative;min-height:109px;padding:16px}.hp-overview .hp-cards article small{display:block;padding-right:23px}.hp-overview .hp-cards article strong{font-family:Inter,system-ui,sans-serif;font-size:clamp(15px,1.5vw,26px)}.hp-overview .hp-cards button.hp-kpi-config{width:28px;height:28px;position:absolute;right:6px;top:6px;background:transparent;color:inherit;display:grid;place-items:center;padding:0;border:0}@media(max-width:1100px){.hp-overview .hp-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.hp-overview{padding:12px}.hp-overview .hp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{.hp-console button,.hp-dock{display:none!important}}

@@ -1,3 +1,5 @@
+import {NewPipelineDialog,NewLeadDialog} from './FunnelDialogs';
+import { FunnelHeader } from './FunnelHeader';
 import { ListBoard, useFunnelView, matchesContact } from './ListBoard';
 import { manualContactPhone } from './manualContactPhone';
 import {
@@ -177,6 +179,11 @@ export function CrmWorkspace({
 
   const [view,setView] = useFunnelView();
   const [query,setQuery] = useState('');
+  const [order,setOrder] = useState('contact');
+  const visible = state.leads.filter(lead=>matchesContact(lead,query) || (!!query.trim() && state.tags.some(tag=>lead.tagIds.includes(tag.id)&&tag.name.toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR'))))).sort((a,b)=>{
+    const stamp=(l:Lead)=>Date.parse(order==='contact'?l.lastInteractionAt||l.createdAt:l.createdAt);
+    return order==='old'?stamp(a)-stamp(b):stamp(b)-stamp(a);
+  });
   const selectedPipeline = state.pipelines.find((pipeline) => pipeline.id === selectedPipelineId);
   const stages = selectedPipeline ? service.getStages(selectedPipeline.id) : [];
   const selectedLead = state.leads.find((lead) => lead.id === selectedLeadId);
@@ -192,7 +199,7 @@ export function CrmWorkspace({
     const form = new FormData(event.currentTarget);
     const name = String(form.get('pipelineName') ?? '');
     try {
-      const pipeline = service.createPipeline(name);
+      const pipeline = service.createPipeline(name,true);
       setSelectedPipelineId(pipeline.id);
       setSelectedLeadId(undefined);
       setPipelineModalOpen(false);
@@ -360,7 +367,12 @@ export function CrmWorkspace({
     const interestReferenceId = String(form.get('interestReferenceId') ?? '').trim();
 
     try {
+      const raw=String(form.get('value')??'').trim().replace(/^R\$\s*/,'');
+      const value=!raw?undefined:Number(raw.includes(',')?raw.replaceAll('.','').replace(',','.'):raw);
+      if(value!==undefined && (!Number.isFinite(value)||value<0)) throw new Error('Valor inválido.');
+      if(!String(form.get('name')??'').trim())throw new Error('Informe o nome.');
       const lead = service.createLead({
+        sourceMetadata:value===undefined?undefined:{value},
         name: String(form.get('name') ?? ''),
         email: String(form.get('email') ?? ''),
         whatsapp: manualContactPhone(String(form.get('whatsapp') ?? '')) ?? '',
@@ -460,36 +472,17 @@ export function CrmWorkspace({
   return (
     <section className={styles.workspace} aria-label="Funis de vendas Hárpia">
       <div className={styles.crmPro}>
-        <header className={styles.crmTopbar}>
-          <div className={styles.crmTitlebox}>
-            <h1>Funis de vendas</h1>
-            <p>Crie, edite, duplique e automatize os funis da operação.</p>
-          </div>
-          <div className={styles.crmActions}>
-            <select
-              aria-label="Selecionar funil"
-              value={selectedPipelineId ?? ''}
-              disabled={state.pipelines.length === 0}
-              onChange={(event) => {
-                setSelectedPipelineId(event.target.value || undefined);
-                setSelectedLeadId(undefined);
-              }}
-            >
-              {state.pipelines.length === 0
-                ? <option value="">Nenhum funil</option>
-                : state.pipelines.map((pipeline) => <option key={pipeline.id} value={pipeline.id}>{pipeline.name}</option>)}
-            </select>
-            <button className={styles.primaryAction} type="button" disabled={!canManage || !selectedPipeline} onClick={() => setLeadModalOpen(true)}>+ Novo lead</button>
-            <button
-              type="button"
-              className={automationOpen ? styles.automatizeActive : undefined}
-              disabled={!selectedPipeline}
-              onClick={() => setAutomationOpen((open) => !open)}
-            >
-              Automatize
-            </button>
-          </div>
-        </header>
+        <FunnelHeader
+          funnels={state.pipelines.map(p=>({...p,stages:state.stages.filter(s=>s.pipelineId===p.id).map(s=>({...s,leads:state.leads.filter(l=>l.stageId===s.id&&l.pipelineId===p.id)}))}))}
+          funnelId={selectedPipelineId} setFunnelId={id=>{setSelectedPipelineId(id);setSelectedLeadId(undefined);setAutomationOpen(false);}}
+          onCreate={()=>setPipelineModalOpen(true)}
+          onDelete={id=>{if(canManage && window.confirm("Excluir o funil vazio?"))run(()=>service.removePipeline(id),'Funil removido.');}}
+          onRename={(id,name)=>{if(canManage)run(()=>service.renamePipeline(id,name),'Funil renomeado.');}}
+          view={view} setView={setView} query={query} setQuery={setQuery} order={order} setOrder={setOrder}
+          openNewLead={()=>{setFeedback('');setLeadModalOpen(true)}} canManage={canManage}
+          editing={automationOpen} onDuplicate={duplicatePipeline} onExit={()=>setAutomationOpen(false)}
+          enterAutomatize={()=>setAutomationOpen(true)}
+        />
 
         {feedback && (
           <div className={styles.feedback} role="status">
@@ -498,50 +491,12 @@ export function CrmWorkspace({
           </div>
         )}
 
-        <div className={styles.crmPipelineTabs}>
-          {!automationOpen && selectedPipeline && <>
-            {(['kanban','list'] as const).map(v=><button type="button" key={v} aria-pressed={view===v}
-              className={view===v?styles.crmPipelineTabActive:styles.crmPipelineTab} onClick={()=>setView(v)}>
-              {v==='kanban'?'Kanban':'Lista'}</button>)}
-            <input type="search" aria-label="Localizar contato" placeholder="Nome, e-mail ou telefone"
-              value={query} onChange={e=>setQuery(e.target.value)} />
-          </>}
-          {state.pipelines.length === 0 ? (
-            <span className={styles.muted}>Nenhum funil configurado.</span>
-          ) : (
-            state.pipelines.map((pipeline) => {
-              const count = state.leads.filter((lead) => lead.pipelineId === pipeline.id).length;
-              return (
-                <button
-                  key={pipeline.id}
-                  type="button"
-                  className={pipeline.id === selectedPipelineId ? styles.crmPipelineTabActive : styles.crmPipelineTab}
-                  onClick={() => {
-                    setSelectedPipelineId(pipeline.id);
-                    setSelectedLeadId(undefined);
-                  }}
-                >
-                  {pipeline.name} · {count}
-                </button>
-              );
-            })
-          )}
-        </div>
-
         {selectedPipeline ? (
           <>
             {automationOpen ? (
               <section className={styles.crmAutomationToolbar}>
-                <div className={styles.crmAutomationToolbarIntro}>
-                  <span>MODO AUTOMATIZE</span>
-                  <strong>Gatilhos dentro da própria pipeline</strong>
-                  <small>Os cards abaixo pertencem à etapa onde aparecem.</small>
-                </div>
                 {canManage ? (
                   <div className={styles.crmAutomationTools}>
-                    <button type="button" onClick={() => setPipelineModalOpen(true)}>+ Novo funil</button>
-                    <button type="button" onClick={duplicatePipeline}>Duplicar funil</button>
-                    <button type="button" onClick={renamePipeline}>Editar funil</button>
                     <button type="button" className={styles.dangerAction} onClick={deletePipeline}>Excluir funil</button>
                     <form onSubmit={handleCreateStage}>
                       <input name="stageName" required placeholder="Nome da nova etapa" />
@@ -549,12 +504,12 @@ export function CrmWorkspace({
                     </form>
                   </div>
                 ) : null}
-                <button className={styles.crmAutomationClose} type="button" onClick={() => setAutomationOpen(false)}>Fechar Automatize</button>
+
               </section>
             ) : null}
 
             {!automationOpen && view==='list' ?
-              <ListBoard stages={stages} leads={state.leads.filter(l=>l.pipelineId===selectedPipeline.id && matchesContact(l,query))}
+              <ListBoard stages={stages} leads={visible.filter(l=>l.pipelineId===selectedPipeline.id)}
                 assignees={assignees} onLeadClick={lead=>setSelectedLeadId(lead.id)}
                 onMove={canManage ? (lead,stageId)=>run(()=>service.moveLead(lead.id,stageId),'Lead movido de etapa.') : undefined} /> :
             <div className={automationOpen ? `${styles.kanban} ${styles.kanbanAutomationMode}` : styles.kanban}>
@@ -566,7 +521,7 @@ export function CrmWorkspace({
                   </div>
                 </div>
               ) : stages.map((stage) => {
-                const leads = state.leads.filter((lead) => lead.pipelineId === selectedPipeline.id && lead.stageId === stage.id && matchesContact(lead,query));
+                const leads = visible.filter((lead) => lead.pipelineId === selectedPipeline.id && lead.stageId === stage.id);
                 const stageTriggers = pipelineTriggers.filter((item) => item.pipeline?.stageId === stage.id);
 
                 return (
@@ -785,39 +740,8 @@ export function CrmWorkspace({
         />
       ) : null}
 
-      {pipelineModalOpen ? (
-        <div className={styles.crmModalBackdrop} onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setPipelineModalOpen(false);
-        }}>
-          <form className={styles.crmModalCard} onSubmit={handleCreatePipeline}>
-            <div className={styles.crmModalHead}><div><small>FUNIL</small><h2>Novo funil</h2></div><button type="button" onClick={() => setPipelineModalOpen(false)}>×</button></div>
-            <label>Nome<input name="pipelineName" required autoFocus placeholder="Nome do novo funil" /></label>
-            <div className={styles.crmModalActions}><button type="button" onClick={() => setPipelineModalOpen(false)}>Cancelar</button><button type="submit">Salvar funil</button></div>
-          </form>
-        </div>
-      ) : null}
-
-      {leadModalOpen ? (
-        <div className={styles.crmModalBackdrop} onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setLeadModalOpen(false);
-        }}>
-          <form className={`${styles.crmModalCard} ${styles.crmLeadModal}`} onSubmit={handleCreateLead}>
-            <div className={styles.crmModalHead}><div><small>LEAD</small><h2>Novo lead</h2></div><button type="button" onClick={() => setLeadModalOpen(false)}>×</button></div>
-            <div className={styles.crmLeadForm}>
-              <label>Nome<input name="name" required autoFocus placeholder="Nome do contato" /></label>
-              <label>WhatsApp<input name="whatsapp" placeholder="(00) 00000-0000" /></label>
-              <label>E-mail<input name="email" type="email" placeholder="email@cliente.com" /></label>
-              <label>Origem<input name="source" placeholder="Instagram, indicação, site..." /></label>
-              <label>Etapa<select name="stageId" defaultValue={stages[0]?.id ?? ''}><option value="">Sem etapa</option>{stages.map((stage) => <option key={stage.id} value={stage.id}>{stage.name}</option>)}</select></label>
-              <label>Tipo de interesse<select name="interestType" defaultValue=""><option value="">Não informado</option>{interestTypes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
-              <label>Interesse<input name="interestLabel" placeholder="Imóvel, produto ou serviço" /></label>
-              <label>Referência<input name="interestReferenceId" placeholder="ID opcional" /></label>
-            </div>
-            <div className={styles.crmModalActions}><button type="button" onClick={() => setLeadModalOpen(false)}>Cancelar</button><button type="submit">Salvar lead</button></div>
-          </form>
-        </div>
-      ) : null}
-
+      {pipelineModalOpen&&<NewPipelineDialog setNewFunnelOpen={setPipelineModalOpen} handleCreatePipeline={handleCreatePipeline}/>}
+      {leadModalOpen&&<NewLeadDialog stages={stages} setNewLeadOpen={setLeadModalOpen} handleCreateLead={handleCreateLead} newLeadError={feedback}/>}
       {selectedLead && (
         <LeadDetailsPanel
           lead={selectedLead}
