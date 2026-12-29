@@ -1,4 +1,4 @@
-/* Homepage only. Existing public catalog and WhatsApp destinations; no database writes. */
+/* Home and full catalog. Existing public catalog and WhatsApp destinations; no database writes. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -28,7 +28,7 @@ function action(){const span=el('span','text-link','Ver imóvel');span.append(el
 function image(item){const source=cover(item);if(!source)return el('span','property-empty','Imagem não cadastrada');const img=el('img');img.src=source;img.alt=item.name||item.title||'Imóvel Hárpia';img.loading='lazy';return img;}
 function render(items){
  const grid=$('home-properties'),rows=$('home-property-rows');grid.replaceChildren();rows.replaceChildren();
- $('catalog-status').textContent=items.length+' imóvel'+(items.length===1?' encontrado.':'s encontrados.');
+ $('catalog-status').textContent=items.length+(items.length===1?' imóvel encontrado.':' imóveis encontrados.');
  if(!items.length){grid.append(el('p','property-empty','Nenhum imóvel encontrado para estes filtros.'));return;}
  items.forEach((item,index)=>{
   const a=el('a',index<2?'property-card':'property-row');a.href=href(item);a.setAttribute('aria-label','Ver imóvel: '+displayTitle(item));
@@ -49,12 +49,12 @@ function filtered(){const data=new FormData(form);const city=data.get('cidade'),
 });}
 form.addEventListener('submit',event=>{event.preventDefault();render(filtered());});
 form.elements.cidade.addEventListener('change',syncNeighborhoods);
-$('show-all').addEventListener('click',()=>{form.reset();form.elements.cidade.value='';form.elements.finalidade.value='';form.elements.lancamento.value='';form.elements.faixa.value=':';syncNeighborhoods();render(records);form.elements.finalidade.focus({preventScroll:true});});
+$('show-all')?.addEventListener('click',()=>{form.reset();form.elements.cidade.value='';form.elements.finalidade.value='';form.elements.lancamento.value='';form.elements.faixa.value=':';syncNeighborhoods();render(records);form.elements.finalidade.focus({preventScroll:true});});
 function whatsapp(message,action){const phone=action==='arquitetura'?'5521960200543':'5521990135757';const url=new URL('https://wa.me/'+phone);url.searchParams.set('text',message);return url.href;}
 const contactMessages={juridico:'Olá, quero atendimento sobre assessoria jurídica imobiliária.',arquitetura:'Olá, quero conversar com a DUMU sobre arquitetura, reformas e obras.'};
 document.querySelectorAll('[data-contact]').forEach(a=>{a.href=whatsapp(contactMessages[a.dataset.contact]||'Olá, vim pelo site da Hárpia Patrimonial e quero atendimento.',a.dataset.contact);});
-$('lead-form').addEventListener('submit',event=>{event.preventDefault();const f=event.currentTarget;if(!f.reportValidity())return;const data=new FormData(f),phone=String(data.get('whatsapp')||'').replace(/\D/g,'');if(phone.length<10||phone.length>15){f.elements.whatsapp.setCustomValidity('Informe o WhatsApp com DDD.');f.elements.whatsapp.reportValidity();return;}const message=`Olá, vim pelo site da Hárpia. Meu nome é ${String(data.get('nome')).trim()}. Meu WhatsApp é ${data.get('whatsapp')}. Tenho interesse em ${data.get('interesse')} na região: ${data.get('bairro')}.`;$('lead-status').textContent='Abrindo o WhatsApp com as informações preenchidas.';window.location.assign(whatsapp(message,'receber-curadoria'));});
-$('lead-form').elements.whatsapp.addEventListener('input',event=>event.currentTarget.setCustomValidity(''));
+$('lead-form')?.addEventListener('submit',event=>{event.preventDefault();const f=event.currentTarget;if(!f.reportValidity())return;const data=new FormData(f),phone=String(data.get('whatsapp')||'').replace(/\D/g,'');if(phone.length<10||phone.length>15){f.elements.whatsapp.setCustomValidity('Informe o WhatsApp com DDD.');f.elements.whatsapp.reportValidity();return;}const message=`Olá, vim pelo site da Hárpia. Meu nome é ${String(data.get('nome')).trim()}. Meu WhatsApp é ${data.get('whatsapp')}. Tenho interesse em ${data.get('interesse')} na região: ${data.get('bairro')}.`;$('lead-status').textContent='Abrindo o WhatsApp com as informações preenchidas.';window.location.assign(whatsapp(message,'receber-curadoria'));});
+$('lead-form')?.elements.whatsapp.addEventListener('input',event=>event.currentTarget.setCustomValidity(''));
 syncOptions();render(records);
 (async()=>{try{const response=await fetch('https://desxomqvtjaymwwxivwq.supabase.co/rest/v1/catalog_items?select=*&status=eq.published&deleted_at=is.null&item_type=eq.property&order=updated_at.desc',{headers:{apikey:'sb_publishable_wWUVxjkMDMXLOrzE0y3Y_w_k9jXf88B',Authorization:'Bearer sb_publishable_wWUVxjkMDMXLOrzE0y3Y_w_k9jXf88B'},cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error('Catálogo HTTP '+response.status);const live=await response.json();if(!Array.isArray(live))throw new Error('Resposta inválida do catálogo');const known=new Set(live.flatMap(i=>[key(i.code),key(i.id)]).filter(Boolean));records=[...live,...provided.filter(i=>!known.has(key(i.code))&&!known.has(key(i.id))).map(i=>({...i,_legacy:true}))];syncOptions();render(filtered());}catch(error){console.warn('Catálogo online indisponível. Preservados os imóveis anteriormente publicados.',error);}})();
 })();

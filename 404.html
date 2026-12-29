@@ -24,13 +24,9 @@
     const nav=document.querySelector('.public-nav');
     if(!nav) return false;
     const desired=[
-      ['/leiloes','Leilões',1],
-      ['/investimentos','Investimentos',1],
-      ['/assessoria-juridica','Assessoria Jurídica',1],
-      ['/arquitetura','Arquitetura',1],
       ['/vender','Anunciar Imóvel',1],
       ['/sobre','Sobre',1],
-      ['/imoveis','Empreendimentos',1],
+      ['/empreendimentos/','Empreendimentos',0],
       ['/cliente/','Login',0]
     ];
     if(nav.dataset.harpiaMenu==='20261016' && nav.children.length===desired.length) return true;

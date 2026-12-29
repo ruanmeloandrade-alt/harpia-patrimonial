@@ -1,10 +1,8 @@
 // Use the actual public pages, including the current catalog and customer portal.
 (() => {
   const routes = [
-    ['/leiloes/', 'Leilões'], ['/investimentos/', 'Investimentos'],
-    ['/assessoria-juridica/', 'Assessoria Jurídica'], ['/arquitetura/', 'Arquitetura'],
     ['/vender/', 'Anunciar Imóvel'], ['/#sobre', 'Sobre'],
-    ['/#imoveis', 'Empreendimentos'], ['/cliente/', 'Login']
+    ['/empreendimentos/', 'Empreendimentos'], ['/cliente/', 'Login']
   ];
   function sync() {
     const nav = document.querySelector('.public-nav');
