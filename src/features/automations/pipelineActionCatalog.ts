@@ -1,6 +1,6 @@
 import type { PipelineTriggerAction } from './types';
 
-export type PipelineActionCatalogGroup = 'IA & BOTS' | 'INTEGRAÇÕES' | 'COMUNICAÇÃO' | 'CRM' | 'DADOS';
+export type PipelineActionCatalogGroup = 'SALESBOTS' | 'INTEGRAÇÕES' | 'COMUNICAÇÃO' | 'CRM' | 'DADOS';
 export type PipelineActionCatalogItemId = PipelineTriggerAction | 'receive_webhook';
 
 export interface PipelineActionCatalogItem {
@@ -13,10 +13,8 @@ export interface PipelineActionCatalogItem {
 }
 
 export const pipelineActionCatalog: PipelineActionCatalogItem[] = [
-  { id: 'salesbot', group: 'IA & BOTS', label: 'SalesBot', description: 'Escolhe qual SalesBot enviar ao lead nesta etapa.', icon: '▣' },
-  { id: 'pause_salesbot', group: 'IA & BOTS', label: 'Pausar SalesBot', description: 'Pausa todos os SalesBots em execução para este lead.', icon: 'Ⅱ' },
-  { id: 'ai', group: 'IA & BOTS', label: 'Executar Agente IA', description: 'Ativa um Agente de IA pra conduzir a conversa com o lead.', icon: '▣' },
-  { id: 'pause_ai', group: 'IA & BOTS', label: 'Pausar Agente IA', description: 'Desativa o Agente de IA ativo no lead.', icon: '▣' },
+  { id: 'salesbot', group: 'SALESBOTS', label: 'SalesBot', description: 'Escolhe qual SalesBot enviar ao lead nesta etapa.', icon: '▣' },
+  { id: 'pause_salesbot', group: 'SALESBOTS', label: 'Pausar SalesBot', description: 'Pausa todos os SalesBots em execução para este lead.', icon: 'Ⅱ' },
 
   { id: 'meta_ads', group: 'INTEGRAÇÕES', label: 'Meta Ads', description: 'Captura e envia eventos pra Meta Ads (Conversions API).', icon: '⚑' },
   { id: 'webhook_won', group: 'INTEGRAÇÕES', label: 'Webhook · Venda ganha', description: 'Avisa um sistema externo quando o lead fecha (conversão).', icon: '⌁' },
@@ -46,7 +44,7 @@ export const pipelineActionCatalog: PipelineActionCatalogItem[] = [
 ];
 
 export const pipelineActionCatalogGroups: PipelineActionCatalogGroup[] = [
-  'IA & BOTS',
+  'SALESBOTS',
   'INTEGRAÇÕES',
   'COMUNICAÇÃO',
   'CRM',

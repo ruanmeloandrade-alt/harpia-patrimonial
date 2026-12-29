@@ -7,7 +7,6 @@ import {
   subscribeIntegrationConnections,
   updateIntegrationNotes,
 } from './repository';
-import { AIProvidersWorkspace } from './AIProvidersWorkspace';
 
 const STATUS_LABELS = {
   not_connected: 'Não conectado',
@@ -23,7 +22,6 @@ const STATUS_LABELS = {
 interface IntegrationsWorkspaceProps {
   credentialVault?: AICredentialVaultPort;
   canManage?: boolean;
-  showAIProviders?: boolean;
 }
 
 function formatDate(value?: string) {
@@ -36,7 +34,7 @@ function formatDate(value?: string) {
   }).format(date);
 }
 
-export function IntegrationsWorkspace({ credentialVault, canManage = false, showAIProviders = true }: IntegrationsWorkspaceProps) {
+export function IntegrationsWorkspace({ canManage = false }: IntegrationsWorkspaceProps) {
   const [items, setItems] = useState(() => listIntegrations());
   const [loadError, setLoadError] = useState('');
 
@@ -67,9 +65,7 @@ export function IntegrationsWorkspace({ credentialVault, canManage = false, show
       </div>
     </header>
 
-    {showAIProviders ? <AIProvidersWorkspace credentialVault={credentialVault} canManage={canManage} /> : null}
 
-    {showAIProviders ? <div className="f05-divider" /> : null}
     <div className="f05-subheader">
       <div>
         <span className="f05-kicker">Demais integrações</span>

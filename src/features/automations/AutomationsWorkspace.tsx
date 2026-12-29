@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { listAIAgents } from '../ai-agents/repository';
 import { listSalesBots } from '../salesbot/repository';
 import { useF05StorageListener } from './useF05StorageListener';
 import {
@@ -25,7 +24,7 @@ const EVENTS: Array<{ value: CrmAutomationEventType; label: string }> = [
   { value: 'task.due', label: 'Tarefa/data atingida' }, { value: 'custom.event', label: 'Evento customizado' },
 ];
 const ACTIONS: Array<{ value: AutomationActionType; label: string }> = [
-  { value: 'start_salesbot', label: 'Iniciar SalesBot' }, { value: 'invoke_ai', label: 'Chamar agente IA' },
+  { value: 'start_salesbot', label: 'Iniciar SalesBot' },
   { value: 'create_task', label: 'Criar tarefa' }, { value: 'move_stage', label: 'Mover etapa' },
   { value: 'update_field', label: 'Alterar campo' }, { value: 'add_tag', label: 'Adicionar tag' },
   { value: 'remove_tag', label: 'Remover tag' }, { value: 'assign_owner', label: 'Atribuir responsável' },
@@ -36,7 +35,6 @@ function ActionConfig({ automationId, action, onChange }: { automationId: string
   const set = (key: string, value: string) => { updateAutomationAction(automationId, action.id, { ...action.config, [key]: value }); onChange(); };
   const get = (key: string) => String(action.config[key] ?? '');
   if (action.type === 'start_salesbot') return <label className="f05-inline-field">SalesBot<select value={get('botId')} onChange={(e) => set('botId', e.target.value)}><option value="">Selecione</option>{listSalesBots().map((bot) => <option key={bot.id} value={bot.id}>{bot.name}</option>)}</select></label>;
-  if (action.type === 'invoke_ai') return <label className="f05-inline-field">Agente IA<select value={get('agentId')} onChange={(e) => set('agentId', e.target.value)}><option value="">Selecione</option>{listAIAgents().map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></label>;
   const fields: Partial<Record<AutomationActionType, Array<[string, string, string]>>> = {
     create_task: [['title', 'Tarefa', 'Título da tarefa']], move_stage: [['stageId', 'Etapa', 'ID da etapa']],
     update_field: [['fieldId', 'Campo', 'ID do campo'], ['value', 'Valor', 'Novo valor']],

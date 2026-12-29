@@ -1,3 +1,5 @@
+import { ListBoard, useFunnelView, matchesContact } from './ListBoard';
+import { manualContactPhone } from './manualContactPhone';
 import {
   DragEvent as ReactDragEvent,
   FormEvent,
@@ -28,7 +30,6 @@ import {
   type PipelineActionCatalogItem,
 } from '../automations/pipelineActionCatalog';
 import { listSalesBots } from '../salesbot/repository';
-import { listAIAgents } from '../ai-agents/repository';
 import {
   createPipelineAutomationConfirmed,
   deletePipelineAutomation,
@@ -82,7 +83,7 @@ const pipelineTriggerEventLabels: Record<PipelineTriggerEvent, string> = {
   time: 'Lead está há X tempo na etapa',
   salesbot_done: 'SalesBot concluiu',
   salesbot_failed: 'SalesBot falhou',
-  ai_done: 'Agente IA concluiu o serviço',
+  ai_done: 'Evento legado indisponível',
   tag_added: 'Tag adicionada',
   field_changed: 'Campo personalizado alterado',
   assignee_changed: 'Responsável pelo lead mudou',
@@ -174,6 +175,8 @@ export function CrmWorkspace({
     }
   };
 
+  const [view,setView] = useFunnelView();
+  const [query,setQuery] = useState('');
   const selectedPipeline = state.pipelines.find((pipeline) => pipeline.id === selectedPipelineId);
   const stages = selectedPipeline ? service.getStages(selectedPipeline.id) : [];
   const selectedLead = state.leads.find((lead) => lead.id === selectedLeadId);
@@ -182,7 +185,7 @@ export function CrmWorkspace({
     [selectedPipeline?.id, automationRevision],
   );
   const salesBots = useMemo(() => listSalesBots(), [automationRevision]);
-  const aiAgents = useMemo(() => listAIAgents(), [automationRevision]);
+  const aiAgents: {id:string; name:string}[] = [];
 
   const handleCreatePipeline = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -360,7 +363,7 @@ export function CrmWorkspace({
       const lead = service.createLead({
         name: String(form.get('name') ?? ''),
         email: String(form.get('email') ?? ''),
-        whatsapp: String(form.get('whatsapp') ?? ''),
+        whatsapp: manualContactPhone(String(form.get('whatsapp') ?? '')) ?? '',
         source: String(form.get('source') ?? ''),
         pipelineId: selectedPipeline?.id,
         stageId,
@@ -496,6 +499,13 @@ export function CrmWorkspace({
         )}
 
         <div className={styles.crmPipelineTabs}>
+          {!automationOpen && selectedPipeline && <>
+            {(['kanban','list'] as const).map(v=><button type="button" key={v} aria-pressed={view===v}
+              className={view===v?styles.crmPipelineTabActive:styles.crmPipelineTab} onClick={()=>setView(v)}>
+              {v==='kanban'?'Kanban':'Lista'}</button>)}
+            <input type="search" aria-label="Localizar contato" placeholder="Nome, e-mail ou telefone"
+              value={query} onChange={e=>setQuery(e.target.value)} />
+          </>}
           {state.pipelines.length === 0 ? (
             <span className={styles.muted}>Nenhum funil configurado.</span>
           ) : (
@@ -543,6 +553,10 @@ export function CrmWorkspace({
               </section>
             ) : null}
 
+            {!automationOpen && view==='list' ?
+              <ListBoard stages={stages} leads={state.leads.filter(l=>l.pipelineId===selectedPipeline.id && matchesContact(l,query))}
+                assignees={assignees} onLeadClick={lead=>setSelectedLeadId(lead.id)}
+                onMove={canManage ? (lead,stageId)=>run(()=>service.moveLead(lead.id,stageId),'Lead movido de etapa.') : undefined} /> :
             <div className={automationOpen ? `${styles.kanban} ${styles.kanbanAutomationMode}` : styles.kanban}>
               {stages.length === 0 ? (
                 <div className={styles.crmEmptyBoard}>
@@ -552,7 +566,7 @@ export function CrmWorkspace({
                   </div>
                 </div>
               ) : stages.map((stage) => {
-                const leads = state.leads.filter((lead) => lead.pipelineId === selectedPipeline.id && lead.stageId === stage.id);
+                const leads = state.leads.filter((lead) => lead.pipelineId === selectedPipeline.id && lead.stageId === stage.id && matchesContact(lead,query));
                 const stageTriggers = pipelineTriggers.filter((item) => item.pipeline?.stageId === stage.id);
 
                 return (
@@ -704,7 +718,7 @@ export function CrmWorkspace({
                   </div>
                 );
               })}
-            </div>
+            </div>}
           </>
         ) : (
           <div className={styles.crmEmptyBoard}>
@@ -910,7 +924,7 @@ function LeadDetailsPanel({
     safeRun(() => service.updateLead(lead.id, {
       name: String(form.get('name') ?? ''),
       email: String(form.get('email') ?? ''),
-      whatsapp: String(form.get('whatsapp') ?? ''),
+      whatsapp: form.get('whatsapp') === (lead.whatsapp ?? '') ? lead.whatsapp : manualContactPhone(String(form.get('whatsapp') ?? '')) ?? '',
       source: String(form.get('source') ?? ''),
       sourcePage: String(form.get('sourcePage') ?? ''),
       sourceAction: String(form.get('sourceAction') ?? ''),

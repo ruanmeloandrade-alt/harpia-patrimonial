@@ -29,7 +29,7 @@ with sync_playwright() as pw:
   p.set_default_timeout(2700)
   p.on('pageerror',lambda e:print(str(e)[:150]))
   def handler(route):
-   if route.request.url.endswith('.png'):route.fulfill(path='public/assets/brand/harpia-crest-monochrome-cropped.png')
+   if route.request.url.endswith('.png'):route.fulfill(path='public/assets/brand/harpia-original-white.png')
    else:route.fulfill(body='<meta charset="utf-8"><div id="root"></div>',content_type="text/html")
   p.route('**/*',handler)
   def launch():

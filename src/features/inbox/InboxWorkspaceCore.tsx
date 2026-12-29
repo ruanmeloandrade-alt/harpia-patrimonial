@@ -1,3 +1,4 @@
+import { conversationIndex, conversationIndicator, recordingExtension, chooseRecordingMime, assertInboxAudio } from './conversationTools';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   UnavailableInboxAutomationPort,
@@ -31,7 +32,6 @@ export interface InboxWorkspaceProps {
 }
 
 const botSelectionMemory = new Map<string, string>();
-const agentSelectionMemory = new Map<string, string>();
 const selectedConversationStorageKey = 'harpia:inbox:selected-conversation';
 
 export function InboxWorkspace({
@@ -40,7 +40,6 @@ export function InboxWorkspace({
   automationPort: injectedAutomationPort,
   assignees = [],
   salesBots = [],
-  aiAgents = [],
 }: InboxWorkspaceProps) {
   const inboxService = useMemo(
     () => injectedInboxService ?? new InboxService(new BrowserInboxRepository()),
@@ -68,14 +67,13 @@ export function InboxWorkspace({
   const [selectedBotByConversation, setSelectedBotByConversation] = useState<Record<string, string>>(
     () => Object.fromEntries(botSelectionMemory),
   );
-  const [selectedAgentByConversation, setSelectedAgentByConversation] = useState<Record<string, string>>(
-    () => Object.fromEntries(agentSelectionMemory),
-  );
   const [feedback, setFeedback] = useState('');
   const [mediaBusy, setMediaBusy] = useState(false);
   const [textBusy, setTextBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const activeThread = useRef<string | undefined>(undefined);
+  useEffect(()=>{ activeThread.current=selectedConversationId; return ()=>{activeThread.current=undefined;}; },[selectedConversationId]);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingStreamRef = useRef<MediaStream | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
@@ -83,7 +81,7 @@ export function InboxWorkspace({
   const messageEndRef = useRef<HTMLDivElement | null>(null);
   const [conversationQuery, setConversationQuery] = useState('');
   const [profileVisible, setProfileVisible] = useState(true);
-  const [automationPicker, setAutomationPicker] = useState<'salesbot' | 'agent' | null>(null);
+  const [automationPicker, setAutomationPicker] = useState<'salesbot' | null>(null);
   const [automationStatus, setAutomationStatus] = useState<ConversationAutomationStatus>({
     salesBot: 'unavailable',
     aiAgent: 'unavailable',
@@ -98,22 +96,15 @@ export function InboxWorkspace({
     (conversation) => conversation.id === selectedConversationId,
   );
   const selectedLead = crmState.leads.find((lead) => lead.id === selectedConversation?.leadId);
-  const messages = selectedConversation
-    ? inboxState.messages
-      .filter((message) => message.conversationId === selectedConversation.id)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    : [];
+  const index = useMemo(() => conversationIndex(inboxState.conversations, inboxState.messages), [inboxState]);
+  const messages = selectedConversation ? index.byThread.get(selectedConversation.id) ?? [] : [];
+  const leadsById = useMemo(() => new Map(crmState.leads.map(lead => [lead.id, lead])), [crmState.leads]);
   const selectedBotId = selectedConversationId
     ? selectedBotByConversation[selectedConversationId] ?? ''
     : '';
-  const selectedAgentId = selectedConversationId
-    ? selectedAgentByConversation[selectedConversationId] ?? ''
-    : '';
   const automationLabel = automationStatus.salesBot === 'running'
     ? 'SalesBot ativo'
-    : automationStatus.aiAgent === 'running'
-      ? 'Agente IA ativo'
-      : automationStatus.salesBot === 'paused' || automationStatus.aiAgent === 'paused'
+    : automationStatus.salesBot === 'paused'
         ? 'Automação pausada'
         : '';
 
@@ -124,12 +115,6 @@ export function InboxWorkspace({
     setSelectedBotByConversation((current) => ({ ...current, [selectedConversationId]: id }));
   };
 
-  const setSelectedAgentId = (id: string) => {
-    if (!selectedConversationId) return;
-    if (id) agentSelectionMemory.set(selectedConversationId, id);
-    else agentSelectionMemory.delete(selectedConversationId);
-    setSelectedAgentByConversation((current) => ({ ...current, [selectedConversationId]: id }));
-  };
 
   useEffect(() => {
     const snapshot = inboxService.snapshot();
@@ -158,6 +143,7 @@ export function InboxWorkspace({
   }, [selectedConversationId, messages.length]);
 
   useEffect(() => () => {
+    if (recorderRef.current) recorderRef.current.onstop = null;
     if (recordingTimerRef.current !== null) window.clearInterval(recordingTimerRef.current);
     recordingStreamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
@@ -174,7 +160,6 @@ export function InboxWorkspace({
         leadId: selectedConversation.leadId,
         conversationId: selectedConversation.id,
         botId: selectedBotId || undefined,
-        agentId: selectedAgentId || undefined,
       })
       .then((status) => {
         if (active) setAutomationStatus(status);
@@ -186,9 +171,10 @@ export function InboxWorkspace({
     return () => {
       active = false;
     };
-  }, [automationPort, selectedAgentId, selectedBotId, selectedConversation]);
+  }, [automationPort, selectedBotId, selectedConversation]);
 
   const selectConversation = (conversationId: string) => {
+    if (recorderRef.current) { setFeedback('Termine a gravação antes de trocar de conversa.'); return; }
     setSelectedConversationId(conversationId);
     if (typeof window !== 'undefined') {
       window.sessionStorage.setItem(selectedConversationStorageKey, conversationId);
@@ -219,7 +205,6 @@ export function InboxWorkspace({
       leadId: selectedConversation.leadId,
       conversationId: selectedConversation.id,
       botId: selectedBotId || undefined,
-      agentId: selectedAgentId || undefined,
     });
     setAutomationStatus(status);
   };
@@ -254,39 +239,6 @@ export function InboxWorkspace({
       setFeedback('SalesBot pausado.');
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Não foi possível pausar o SalesBot.');
-    }
-  };
-
-  const startAiAgent = async (agentId = selectedAgentId) => {
-    if (!selectedConversation) return;
-    if (!agentId) {
-      setFeedback('Selecione um agente IA ativo antes de iniciar.');
-      return;
-    }
-    try {
-      await automationPort.startAiAgent({
-        leadId: selectedConversation.leadId,
-        conversationId: selectedConversation.id,
-        agentId,
-      });
-      await refreshAutomationStatus();
-      setFeedback('Agente IA selecionado iniciado pela integração da Frente05.');
-    } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'Não foi possível iniciar o agente IA.');
-    }
-  };
-
-  const pauseAiAgent = async () => {
-    if (!selectedConversation) return;
-    try {
-      await automationPort.pauseAiAgent({
-        leadId: selectedConversation.leadId,
-        conversationId: selectedConversation.id,
-      });
-      await refreshAutomationStatus();
-      setFeedback('Agente IA pausado.');
-    } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'Não foi possível pausar o agente IA.');
     }
   };
 
@@ -411,15 +363,12 @@ export function InboxWorkspace({
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = [
-        'audio/ogg;codecs=opus',
-        'audio/webm;codecs=opus',
-        'audio/mp4',
-      ].find((candidate) => MediaRecorder.isTypeSupported(candidate)) || '';
+      if (activeThread.current !== selectedConversation.id || recorderRef.current) { stream.getTracks().forEach(t=>t.stop()); return; }
 
+      recordingStreamRef.current = stream;
+      const mimeType = chooseRecordingMime(candidate => MediaRecorder.isTypeSupported(candidate));
       const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
       recorderRef.current = recorder;
-      recordingStreamRef.current = stream;
       recordingChunksRef.current = [];
       setRecordingSeconds(0);
 
@@ -446,6 +395,7 @@ export function InboxWorkspace({
 
         const chunks = recordingChunksRef.current;
         recordingChunksRef.current = [];
+        if (activeThread.current !== selectedConversation.id) return;
         if (chunks.length === 0) {
           setFeedback('Nenhum áudio foi gravado.');
           return;
@@ -453,7 +403,8 @@ export function InboxWorkspace({
 
         const type = recorder.mimeType || chunks[0]?.type || 'audio/webm';
         const blob = new Blob(chunks, { type });
-        const extension = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm';
+        try { assertInboxAudio(blob.size,type); } catch(error) { setFeedback(error instanceof Error ? error.message : 'Gravação inválida.'); return; }
+        const extension = recordingExtension(type);
         const file = new File([blob], `audio-${Date.now()}.${extension}`, { type });
 
         try {
@@ -613,9 +564,9 @@ export function InboxWorkspace({
     : [];
   const leadTasks = selectedLead ? crmService.getLeadTasks(selectedLead.id) : [];
   const normalizedConversationQuery = conversationQuery.trim().toLowerCase();
-  const filteredConversations = inboxState.conversations.filter((conversation) => {
+  const filteredConversations = index.ordered.filter((conversation) => {
     if (!normalizedConversationQuery) return true;
-    const lead = crmState.leads.find((item) => item.id === conversation.leadId);
+    const lead = leadsById.get(conversation.leadId);
     const searchable = [lead?.name, lead?.whatsapp, lead?.email, conversation.channel]
       .filter(Boolean)
       .join(' ')
@@ -669,18 +620,21 @@ export function InboxWorkspace({
             </div>
           ) : (
             filteredConversations.map((conversation) => {
-              const lead = crmState.leads.find((item) => item.id === conversation.leadId);
-              const lastMessage = inboxState.messages
-                .filter((message) => message.conversationId === conversation.id)
-                .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-                .slice(-1)[0];
+              const lead = leadsById.get(conversation.leadId);
+              const thread = index.byThread.get(conversation.id) ?? [];
+              const lastMessage = thread.at(-1);
+              const lastExternal = [...thread].reverse().find(m=>m.type!=='internal_note' && !['pending','failed'].includes(m.deliveryStatus));
+              const indicator = conversationIndicator({
+                lastMessageFrom: lastExternal?.direction==='inbound' ? 'them' : 'us',
+                automation: {botActive: conversation.id===selectedConversationId && automationStatus.salesBot==='running'},
+              });
               return (
                 <ConversationButton
                   key={conversation.id}
                   conversation={conversation}
                   leadName={lead?.name}
                   contact={lead?.whatsapp || lead?.email}
-                  preview={lastMessage?.text || (lastMessage ? messageTypeLabel(lastMessage.type) : 'Sem mensagens ainda')}
+                  preview={[indicator?.label,lastMessage?.text || (lastMessage ? messageTypeLabel(lastMessage.type) : 'Sem mensagens ainda')].filter(Boolean).join(' · ')}
                   selected={conversation.id === selectedConversationId}
                   onClick={() => selectConversation(conversation.id)}
                 />
@@ -847,15 +801,6 @@ export function InboxWorkspace({
                     onStart={() => void startSalesBot()}
                     onPause={() => void pauseSalesBot()}
                   />
-                  <AutomationControl
-                    label="Agente IA"
-                    status={automationStatus.aiAgent}
-                    options={aiAgents}
-                    selectedId={selectedAgentId}
-                    onSelectedIdChange={setSelectedAgentId}
-                    onStart={() => void startAiAgent()}
-                    onPause={() => void pauseAiAgent()}
-                  />
                 </div>
               </details>
             </section>
@@ -979,23 +924,6 @@ export function InboxWorkspace({
                   {automationStatus.salesBot === 'running' ? 'Pausar SalesBot' : 'Enviar SalesBot'}
                 </button>
                 <button
-                  className={styles.composerAction}
-                  type="button"
-                  onClick={() => {
-                    if (automationStatus.aiAgent === 'running') {
-                      void pauseAiAgent();
-                      return;
-                    }
-                    if (aiAgents.length === 0) {
-                      setFeedback('Nenhum agente IA ativo disponível.');
-                      return;
-                    }
-                    setAutomationPicker((current) => current === 'agent' ? null : 'agent');
-                  }}
-                >
-                  {automationStatus.aiAgent === 'running' ? 'Pausar Agente IA' : 'Enviar Agente IA'}
-                </button>
-                <button
                   className={profileVisible ? `${styles.composerAction} ${styles.composerActionActive}` : styles.composerAction}
                   type="button"
                   onClick={() => setProfileVisible((value) => !value)}
@@ -1019,24 +947,6 @@ export function InboxWorkspace({
                       }}
                     >
                       {bot.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {automationPicker === 'agent' && (
-                <div className={styles.automationPicker}>
-                  <strong>Escolha o Agente IA</strong>
-                  {aiAgents.map((agent) => (
-                    <button
-                      key={agent.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedAgentId(agent.id);
-                        setAutomationPicker(null);
-                        void startAiAgent(agent.id);
-                      }}
-                    >
-                      {agent.name}
                     </button>
                   ))}
                 </div>

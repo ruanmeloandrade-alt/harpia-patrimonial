@@ -25,15 +25,12 @@ import { InboxService } from '../features/inbox/service';
 import { listSalesBotExecutions } from '../features/salesbot/executionRepository';
 import type { SalesBotCommandPort } from '../features/automations/contracts';
 import {
-  createAIAgentCommandPort,
   createSalesBotCommandPort,
   processCrmAutomationEvent,
   unconfiguredAutomationEngineDependencies,
   unconfiguredSalesBotRuntimeDependencies,
 } from '../features/automations';
 import { resetF05SharedStorage } from '../features/automations/f05Storage';
-import { SupabaseAICredentialVault } from './integrations/supabaseAICredentialVault';
-import { SupabaseAIModelRuntime } from './integrations/supabaseAIModelRuntime';
 import { SupabaseAutomationWebhook } from './integrations/supabaseAutomationWebhook';
 import { SupabaseWhatsAppTransport } from './integrations/supabaseWhatsAppTransport';
 import { SupabaseFavoritesStore } from './integrations/supabaseFavoritesStore';
@@ -50,7 +47,6 @@ interface PlatformRuntimeValue {
   publicCatalogService: PublicCatalogService;
   catalogMediaStorage: CatalogMediaStorage | null;
   favoritesStore: SupabaseFavoritesStore;
-  credentialVault: SupabaseAICredentialVault;
   crmService: CrmService | null;
   inboxService: InboxService | null;
   inboxAutomationPort: InboxAutomationPort | null;
@@ -84,8 +80,6 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
   );
   const catalogMediaStorage = catalogRuntime?.mediaStorage ?? null;
   const favoritesStore = useMemo(() => new SupabaseFavoritesStore(), []);
-  const credentialVault = useMemo(() => new SupabaseAICredentialVault(), []);
-  const aiModelRuntime = useMemo(() => new SupabaseAIModelRuntime(), []);
   const automationWebhook = useMemo(() => new SupabaseAutomationWebhook(), []);
   const whatsappTransport = useMemo(() => new SupabaseWhatsAppTransport(), []);
 
@@ -121,8 +115,6 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
     || auth.hasPermission(PERMISSIONS.SALESBOT_MANAGE)
     || auth.hasPermission(PERMISSIONS.AUTOMATIONS_VIEW)
     || auth.hasPermission(PERMISSIONS.AUTOMATIONS_MANAGE)
-    || auth.hasPermission(PERMISSIONS.AI_VIEW)
-    || auth.hasPermission(PERMISSIONS.AI_MANAGE)
     || auth.hasPermission(PERMISSIONS.INTEGRATIONS_VIEW)
     || auth.hasPermission(PERMISSIONS.INTEGRATIONS_MANAGE)
   );
@@ -217,7 +209,6 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
         const inbox = inboxRepository ? new InboxService(inboxRepository, whatsappTransport) : null;
         const waitForCrmPersistence = () => crmRepository.waitForLastSave?.() ?? Promise.resolve();
         const crmActions = createFront05CrmActionPort(crm, waitForCrmPersistence);
-        const aiCommandPort = createAIAgentCommandPort(aiModelRuntime);
         const salesBotMessagePort = {
           send: async (input: {
             conversationId?: string;
@@ -380,7 +371,6 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
         const salesBotCommandPort = createSalesBotCommandPort({
           ...unconfiguredSalesBotRuntimeDependencies,
           crm: crmActions,
-          ai: aiCommandPort,
           message: salesBotMessagePort,
           condition: salesBotConditionEvaluator,
           webhook: automationWebhook,
@@ -390,7 +380,6 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
         const automationDependencies = {
           ...unconfiguredAutomationEngineDependencies,
           salesbot: salesBotCommandPort,
-          ai: aiCommandPort,
           crm: crmActions,
           webhook: automationWebhook,
         };
@@ -402,7 +391,7 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
 
         const automationPort = createFront05InboxAutomationAdapter({
           salesBot: salesBotCommandPort,
-          aiAgent: aiCommandPort,
+          aiAgent: unconfiguredSalesBotRuntimeDependencies.ai,
           resolveSalesBotId: () => undefined,
           resolveAiAgentId: () => undefined,
         });
@@ -550,14 +539,13 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
       unsubscribeEvents?.();
       if (channel) void supabase?.removeChannel(channel);
     };
-  }, [aiModelRuntime, auth.user?.id, automationWebhook, canUseCrm, canUseInbox, catalogRepository, whatsappTransport]);
+  }, [auth.user?.id, automationWebhook, canUseCrm, canUseInbox, catalogRepository, whatsappTransport]);
 
   const value = useMemo<PlatformRuntimeValue>(() => ({
     catalogRepository,
     publicCatalogService,
     catalogMediaStorage,
     favoritesStore,
-    credentialVault,
     crmService,
     inboxService,
     inboxAutomationPort,
@@ -575,7 +563,6 @@ export function PlatformRuntimeProvider({ children }: PropsWithChildren) {
     catalogMediaStorage,
     catalogRepository,
     commercialMetricsProvider,
-    credentialVault,
     crmService,
     favoritesStore,
     f05Error,

@@ -70,10 +70,11 @@
     serif;
 }
 .hp-brand img {
-  width: 44px;
-  height: 52px;
+  width: 84px;
+  height: 105px;
+  margin-block: -30px;
   object-fit: contain;
-  filter: brightness(0) invert(1);
+  max-width: 100%;
 }
 .hp-workspace > aside footer {
   margin-top: auto;

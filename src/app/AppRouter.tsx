@@ -92,8 +92,6 @@ export function AppRouter() {
         PERMISSIONS.SALESBOT_MANAGE,
         PERMISSIONS.AUTOMATIONS_VIEW,
         PERMISSIONS.AUTOMATIONS_MANAGE,
-        PERMISSIONS.AI_VIEW,
-        PERMISSIONS.AI_MANAGE,
       ];
     } else if (pathname === '/interno/marketing') {
       page = <IntegratedMarketing />;

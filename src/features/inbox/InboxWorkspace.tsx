@@ -38,8 +38,8 @@ export function InboxWorkspace({
   const inboxManage = canManageInbox ?? legacyManage;
   const crmManage = canManageCrm ?? legacyManage;
   const salesBotManage = canManageSalesBot ?? legacyManage;
-  const aiAgentManage = canManageAiAgent ?? legacyManage;
-  const fullyReadOnly = !inboxManage && !crmManage && !salesBotManage && !aiAgentManage;
+  const aiAgentManage = false;
+  const fullyReadOnly = !inboxManage && !crmManage && !salesBotManage;
 
   const baseInboxService = useMemo(
     () => props.inboxService ?? new InboxService(new BrowserInboxRepository()),
@@ -63,7 +63,7 @@ export function InboxWorkspace({
 
   return (
     <>
-      {(fullyReadOnly || !inboxManage || !crmManage || !salesBotManage || !aiAgentManage) && (
+      {(fullyReadOnly || !inboxManage || !crmManage || !salesBotManage) && (
         <div
           role="status"
           style={{
@@ -77,7 +77,7 @@ export function InboxWorkspace({
         >
           {fullyReadOnly
             ? 'Modo somente leitura. Nenhuma alteração ou comando operacional está habilitado.'
-            : 'Ações da Inbox respeitam separadamente suas permissões de atendimento, CRM, SalesBot e IA.'}
+            : 'Ações da Inbox respeitam separadamente suas permissões de atendimento, CRM e SalesBot.'}
         </div>
       )}
       <PersistenceErrorNotice modules={['crm', 'inbox']} />

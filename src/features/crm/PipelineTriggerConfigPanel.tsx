@@ -314,16 +314,7 @@ export function PipelineTriggerConfigPanel({
     }
 
     if (triggerAction === 'ai' || triggerAction === 'pause_ai') {
-      return (
-        <div className={styles.triggerConfigActionBox}>
-          <strong>{triggerAction === 'ai' ? 'Escolher Agente IA' : 'Pausar Agente IA'}</strong>
-          <select value={triggerResourceId} onChange={(event) => onResourceChange(event.target.value)} required={triggerAction === 'ai'}>
-            <option value="">{triggerAction === 'ai' ? 'Selecione o agente' : 'Qualquer agente IA ativo no lead'}</option>
-            {aiAgents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}
-          </select>
-          {selectedAgent ? <small className={styles.triggerConfigSelectedHint}>{selectedAgent.name}</small> : null}
-        </div>
-      );
+      return <p>Esta ação antiga está indisponível. Escolha uma ação compatível.</p>;
     }
 
     if (triggerAction === 'move_stage') {

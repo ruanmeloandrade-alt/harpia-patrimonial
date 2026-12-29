@@ -1,3 +1,4 @@
+import { ActivityReport } from '../features/dashboard/ActivityReport';
 import type { ReactNode } from 'react';
 import { useAuth } from '../core/auth/AuthProvider';
 import { PERMISSIONS } from '../core/auth/permissions';
@@ -10,8 +11,6 @@ import { SalesBotWorkspace } from '../features/salesbot/SalesBotWorkspace';
 import { ExecutionLogsPanel } from '../features/salesbot/ExecutionLogsPanel';
 import { listSalesBots } from '../features/salesbot/repository';
 import '../features/salesbot/salesbotBuilder.css';
-import { AIAgentsWorkspace } from '../features/ai-agents/AIAgentsWorkspace';
-import { listAIAgents } from '../features/ai-agents/repository';
 import { AutomationsWorkspace } from '../features/automations/AutomationsWorkspace';
 import { IntegrationsWorkspace } from '../features/integrations/IntegrationsWorkspace';
 import { MarketingWorkspace } from '../features/marketing/MarketingWorkspace';
@@ -29,7 +28,7 @@ function OperationalGate({ children }: { children: ReactNode }) {
 
 function Front05Gate({ children }: { children: ReactNode }) {
   const runtime = usePlatformRuntime();
-  if (runtime.f05Loading) return <FullPageState title="Carregando automações" description="Sincronizando SalesBot, Automatize, agentes de IA e integrações com o banco compartilhado." />;
+  if (runtime.f05Loading) return <FullPageState title="Carregando automações" description="Sincronizando SalesBot, Automatize e integrações com o banco compartilhado." />;
   if (runtime.f05Error) return <FullPageState title="Falha ao carregar automações" description={runtime.f05Error} actionHref="/interno" actionLabel="Voltar ao painel" />;
   if (!runtime.f05Ready) return <FullPageState title="Automação indisponível" description="O estado compartilhado da automação ainda não foi carregado para esta sessão." actionHref="/interno" actionLabel="Voltar ao painel" />;
   return <>{children}</>;
@@ -37,7 +36,13 @@ function Front05Gate({ children }: { children: ReactNode }) {
 
 export function IntegratedDashboard() {
   const runtime = usePlatformRuntime();
-  return <PortfolioBoard catalogRepository={runtime.catalogRepository} commercialProvider={runtime.commercialMetricsProvider ?? undefined} />;
+  const auth = useAuth();
+  const canSeeCrm = auth.hasPermission(PERMISSIONS.CRM_VIEW) || auth.hasPermission(PERMISSIONS.CRM_MANAGE);
+  return <>
+    <PortfolioBoard catalogRepository={runtime.catalogRepository} commercialProvider={runtime.commercialMetricsProvider ?? undefined} />
+    {canSeeCrm && runtime.crmService && !runtime.operationalError && !runtime.operationalLoading &&
+      <div className="hp-board hp-activity"><ActivityReport service={runtime.crmService} assignees={runtime.assignees} /></div>}
+  </>;
 }
 
 export function IntegratedCatalog() {
@@ -91,12 +96,8 @@ export function IntegratedInbox() {
   const auth = useAuth();
   const runtime = usePlatformRuntime();
   const canReadSalesBots = auth.hasPermission(PERMISSIONS.SALESBOT_VIEW) || auth.hasPermission(PERMISSIONS.SALESBOT_MANAGE);
-  const canReadAiAgents = auth.hasPermission(PERMISSIONS.AI_VIEW) || auth.hasPermission(PERMISSIONS.AI_MANAGE);
   const salesBots = runtime.f05Ready && canReadSalesBots
     ? listSalesBots().filter((bot) => bot.status === 'active').map((bot) => ({ id: bot.id, name: bot.name }))
-    : [];
-  const aiAgents = runtime.f05Ready && canReadAiAgents
-    ? listAIAgents().filter((agent) => agent.status === 'active').map((agent) => ({ id: agent.id, name: agent.name }))
     : [];
 
   return (
@@ -109,11 +110,10 @@ export function IntegratedInbox() {
             automationPort={runtime.inboxAutomationPort}
             assignees={runtime.assignees}
             salesBots={salesBots}
-            aiAgents={aiAgents}
             canManageInbox={auth.hasPermission(PERMISSIONS.INBOX_MANAGE)}
             canManageCrm={auth.hasPermission(PERMISSIONS.CRM_MANAGE)}
             canManageSalesBot={auth.hasPermission(PERMISSIONS.SALESBOT_MANAGE)}
-            canManageAiAgent={auth.hasPermission(PERMISSIONS.AI_MANAGE)}
+            canManageAiAgent={false}
           />
         )
         : <FullPageState title="Inbox indisponível" description="CRM ou Inbox compartilhados não foram carregados." />}
@@ -150,21 +150,16 @@ export function IntegratedAutomations() {
   return <Front05Module><AutomationsWorkspace canManage={auth.hasPermission(PERMISSIONS.AUTOMATIONS_MANAGE)} /></Front05Module>;
 }
 
-export function IntegratedAIAgents() {
-  const auth = useAuth();
-  return <Front05Module><AIAgentsWorkspace canManage={auth.hasPermission(PERMISSIONS.AI_MANAGE)} /></Front05Module>;
-}
-
 export function IntegratedExecutionLogs() {
   const auth = useAuth();
-  const canManage = auth.hasPermission(PERMISSIONS.SALESBOT_MANAGE) || auth.hasPermission(PERMISSIONS.AI_MANAGE);
+  const canManage = auth.hasPermission(PERMISSIONS.SALESBOT_MANAGE);
   return <Front05Module><ExecutionLogsPanel canManage={canManage} /></Front05Module>;
 }
 
 export function IntegratedIntegrations() {
   const auth = useAuth();
   const runtime = usePlatformRuntime();
-  return <Front05Module><IntegrationsWorkspace credentialVault={runtime.credentialVault} canManage={auth.hasPermission(PERMISSIONS.INTEGRATIONS_MANAGE)} /></Front05Module>;
+  return <Front05Module><IntegrationsWorkspace canManage={auth.hasPermission(PERMISSIONS.INTEGRATIONS_MANAGE)} /></Front05Module>;
 }
 
 export function IntegratedMarketing() {
@@ -173,5 +168,5 @@ export function IntegratedMarketing() {
 
 export function IntegratedSettings({ initialTab = 'general' }: { initialTab?: SettingsTab }) {
   const runtime = usePlatformRuntime();
-  return <SettingsWorkspace credentialVault={runtime.credentialVault} initialTab={initialTab} />;
+  return <SettingsWorkspace initialTab={initialTab} />;
 }

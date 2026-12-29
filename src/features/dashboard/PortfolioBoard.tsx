@@ -62,7 +62,7 @@ function cardValue(snapshot: DashboardSnapshot, key: Key) {
   return value.toLocaleString('pt-BR');
 }
 
-function Panel({ title, rows }: { title: string; rows?: { label: string; value: number }[] }) {
+export function Panel({ title, rows }: { title: string; rows?: { label: string; value: number }[] }) {
   const max = Math.max(1, ...(rows || []).map((r) => r.value));
   return (
     <article>

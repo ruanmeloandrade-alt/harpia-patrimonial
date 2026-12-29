@@ -1,0 +1,51 @@
+.hp-lead-table {
+  overflow: auto;
+  min-width: 0;
+  max-height: 70dvh;
+  padding: 0 8px;
+  border: 1px solid #89988766;
+  border-radius: 14px;
+  background: #fff;
+  color: #19392c;
+}
+.hp-lead-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.hp-lead-table :is(td, th) {
+  text-align: left;
+  padding: 14px;
+  min-width: 140px;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #89988740;
+}
+.hp-lead-table th {
+  position: sticky;
+  top: 0;
+  background: #284b3c;
+  color: white;
+}
+.hp-lead-table small {
+  display: block;
+  margin-top: 4px;
+}
+.hp-lead-table button {
+  padding: 6px 0;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.hp-lead-table select {
+  max-width: 200px;
+  min-height: 42px;
+}
+[data-theme='dark'] .hp-lead-table {
+  background: #182820;
+  color: #f9f6f0;
+}

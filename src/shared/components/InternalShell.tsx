@@ -207,7 +207,7 @@ export function InternalShell({ children }: PropsWithChildren) {
         aria-modal={mobileOpen || undefined}
       >
         <div className="hp-brand">
-          <img src="/assets/brand/harpia-crest-monochrome-cropped.png" alt="Hárpia" />
+          <img src="/assets/brand/harpia-original-white.png" alt="Hárpia" />
           <strong>Hárpia Patrimonial</strong>
           <button className="hp-mobile" onClick={() => setMobileOpen(false)} aria-label="Fechar menu">
             ×

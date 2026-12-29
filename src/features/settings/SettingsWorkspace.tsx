@@ -3,8 +3,6 @@ import { useAuth } from '../../core/auth/AuthProvider';
 import { UsersPage } from '../users/UsersPage';
 import { PermissionsPage } from '../permissions/PermissionsPage';
 import { IntegrationsWorkspace } from '../integrations/IntegrationsWorkspace';
-import { AIProvidersWorkspace } from '../integrations/AIProvidersWorkspace';
-import type { AICredentialVaultPort } from '../integrations/aiCredentialPort';
 import { CoreSettingsPage } from './core/CoreSettingsPage';
 import {
   getOrganizationSettings,
@@ -31,7 +29,6 @@ export type SettingsTab =
   | 'preferences'
   | 'users'
   | 'integrations'
-  | 'ai'
   | 'crm'
   | 'notifications'
   | 'security'
@@ -40,7 +37,6 @@ export type SettingsTab =
   | 'system';
 
 type SettingsWorkspaceProps = {
-  credentialVault?: AICredentialVaultPort;
   initialTab?: SettingsTab;
 };
 
@@ -51,7 +47,6 @@ const tabs: Array<{ id: SettingsTab; label: string; area: TabArea; phaseTwo?: bo
   { id: 'preferences', label: 'Preferências', area: 'personal' },
   { id: 'users', label: 'Usuários e acessos', area: 'users' },
   { id: 'integrations', label: 'Integrações', area: 'integrations' },
-  { id: 'ai', label: 'IA', area: 'integrations' },
   { id: 'crm', label: 'CRM e atendimento', area: 'settings' },
   { id: 'notifications', label: 'Notificações', area: 'personal' },
   { id: 'security', label: 'Segurança', area: 'settings' },
@@ -89,7 +84,7 @@ function PhaseTwoBadge() {
   return <span className="settings-phase-badge">2ª fase</span>;
 }
 
-export function SettingsWorkspace({ credentialVault, initialTab = 'preferences' }: SettingsWorkspaceProps) {
+export function SettingsWorkspace({ initialTab = 'preferences' }: SettingsWorkspaceProps) {
   const auth = useAuth();
   const userId = auth.user?.id;
   const canViewSettings = auth.hasPermission('settings.view') || auth.hasPermission('settings.manage');
@@ -544,17 +539,8 @@ export function SettingsWorkspace({ credentialVault, initialTab = 'preferences' 
 
       {activeTab === 'integrations' && (
         <div className="settings-integrations-wrap">
-          <IntegrationsWorkspace credentialVault={credentialVault} canManage={canManageIntegrations} showAIProviders={false} />
+          <IntegrationsWorkspace canManage={canManageIntegrations} />
         </div>
-      )}
-
-      {activeTab === 'ai' && (
-        <section className="panel settings-section">
-          <div className="section-heading">
-            <div><h2>Inteligência artificial</h2><p className="muted">Cole a chave, deixe a Hárpia identificar o provedor e escolha um modelo disponível.</p></div>
-          </div>
-          <AIProvidersWorkspace credentialVault={credentialVault} canManage={canManageIntegrations} />
-        </section>
       )}
 
       {activeTab === 'crm' && settings && (

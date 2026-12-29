@@ -13,7 +13,6 @@ import type { CatalogItem, ProductCatalog } from '../catalog/types';
 import type { AssigneeOption } from '../crm/CrmWorkspace';
 import type { CrmState, CustomFieldType } from '../crm/domain';
 import type { CrmService } from '../crm/service';
-import { listAIAgents } from '../ai-agents/repository';
 import { useF05StorageListener } from '../automations/useF05StorageListener';
 import { SALESBOT_BLOCK_CATALOG } from './blockCatalog';
 import {
@@ -204,10 +203,7 @@ function blockSummary(block: SalesBotBlock) {
   if (block.type === 'action') return actionTypes.find(([value]) => value === block.config.actionType)?.[1] ?? 'Ação';
   if (block.type === 'condition') return `${block.config.logic === 'any' ? 'OU' : 'E'} · ${asRows(block.config.rules).length} condição(ões)`;
   if (block.type === 'validation') return validationTypes.find(([value]) => value === block.config.validationType)?.[1] ?? 'Validação';
-  if (block.type === 'ai_agent') {
-    const agent = listAIAgents().find((item) => item.id === String(block.config.agentId ?? ''));
-    return agent ? `Agente: ${agent.name}` : 'Selecione o Agente IA';
-  }
+  if (block.type === 'ai_agent') return 'Bloco legado indisponível. Substitua antes de ativar o fluxo.';
   if (block.type === 'distribution') return `Round robin · ${asRows(block.config.options).length} opção(ões)`;
   if (block.type === 'chain_flow') {
     const target = listSalesBots().find((item) => item.id === String(block.config.botId ?? ''));
@@ -591,10 +587,7 @@ function InlineEditor({
     </div>;
   }
 
-  if (block.type === 'ai_agent') {
-    const agents = listAIAgents().filter((agent) => agent.status === 'active');
-    return <div className="sb-inline-grid"><label>Agente IA<select value={textValue('agentId')} onChange={(event) => patch({ agentId: event.target.value })}><option value="">Selecione o agente</option>{agents.map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}</select></label></div>;
-  }
+  if (block.type === 'ai_agent') return 'Bloco legado indisponível. Substitua antes de ativar o fluxo.';
 
   if (block.type === 'distribution') {
     const options = asRows(block.config.options);

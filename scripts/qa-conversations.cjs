@@ -1,0 +1,38 @@
+// Testes locais sem acesso à rede ou a dados reais.
+const assert=require('node:assert/strict');
+const {buildSync}=require('esbuild');
+const bundle=buildSync({stdin:{contents:`
+ export * from './src/features/inbox/conversationTools';
+ export * from './src/features/crm/manualContactPhone';
+ export * from './src/features/crm/ListBoard';
+ export * from './src/features/automations/pipelineActionCatalog';
+ export * from './src/features/salesbot/blockCatalog';
+`,resolveDir:process.cwd()},loader:{'.css':'empty'},bundle:true,platform:'node',format:'cjs',jsx:'automatic',write:false});
+const mod={exports:{}};
+new Function('module','exports','require',bundle.outputFiles[0].text)(mod,mod.exports,require);
+const api=mod.exports;
+const a={id:'a',conversationId:'1',direction:'inbound',externalMessageId:'x',text:'Mensagem',createdAt:'2026-01-02'};
+const rows=api.conversationIndex([{id:'1'},{id:'2'},{id:'2'}],[a,{...a,id:'b',attachment:{name:'teste'}},{...a,conversationId:'2',id:'c',createdAt:'2026-01-03'},{...a,id:'d',externalMessageId:'y',createdAt:'2026-01-01'}]);
+assert.deepEqual(rows.ordered.map(c=>c.id),['2','1']);
+assert.equal(rows.byThread.get('1').length,2);
+assert.equal(rows.byThread.get('1')[1].attachment.name,'teste');
+assert.equal(rows.byThread.get('2')[0].id,'c');
+assert.equal(api.conversationIndicator({lastMessageFrom:'them'}).kind,'unanswered');
+assert.equal(api.conversationIndicator({automation:{botActive:true}}).kind,'bot');
+assert.equal(api.conversationIndicator({lastMessageFrom:'us'}),null);
+assert.equal(api.chooseRecordingMime(x=>x==='audio/mp4'),'audio/mp4');
+assert.equal(api.recordingExtension('audio/mp4'),'m4a');
+assert.throws(()=>api.assertInboxAudio(200,'audio/wav'));
+assert.throws(()=>api.assertInboxAudio(26*1024*1024,'audio/wav'));
+assert.throws(()=>api.assertInboxAudio(700,'video/mp4'));
+api.assertInboxAudio(700,'audio/webm');
+assert.equal(api.manualContactPhone('(21) 90000-0000'),'+5521900000000');
+assert.throws(()=>api.manualContactPhone('incorreto'));
+assert(api.matchesContact({name:'Árvore'},'arvore'));
+assert(api.matchesContact({name:'Teste',whatsapp:'+5521900000000'},'(21) 90000'));
+assert(!api.matchesContact({name:'Teste'},'outro'));
+assert(!api.SALESBOT_BLOCK_CATALOG.some(x=>x.type==='ai_agent'));
+assert(!api.pipelineActionCatalog.some(x=>['ai','pause_ai'].includes(x.id)));
+assert(api.pipelineActionCatalog.some(x=>x.id==='salesbot'));
+assert(api.pipelineActionCatalog.some(x=>x.id==='pause_salesbot'));
+console.log('OK Inbox, mídia, CRM, gatilhos e SalesBot');

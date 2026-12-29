@@ -15,7 +15,6 @@ export const SALESBOT_BLOCK_CATALOG: SalesBotBlockCatalogItem[] = [
   { type: 'action', label: 'Ação', description: 'Executa uma ação operacional no CRM, Inbox, Calendário ou integração.', group: 'acao' },
   { type: 'condition', label: 'Condição', description: 'Avalia regras E ou OU e direciona o fluxo por Sim ou Não.', group: 'logica' },
   { type: 'validation', label: 'Validação', description: 'Valida a resposta e direciona para Válido ou Inválido.', group: 'logica' },
-  { type: 'ai_agent', label: 'Iniciar Agente IA', description: 'Aciona um agente ativo configurado na Hárpia.', group: 'fluxo' },
   { type: 'distribution', label: 'Distribuição', description: 'Distribui em round robin com uma saída própria para cada opção.', group: 'logica' },
   { type: 'chain_flow', label: 'Iniciar SalesBot', description: 'Inicia outro SalesBot ativo dentro do fluxo.', group: 'fluxo' },
   { type: 'finish', label: 'Encerrar bot', description: 'Finaliza explicitamente a execução do SalesBot.', group: 'fluxo' },
