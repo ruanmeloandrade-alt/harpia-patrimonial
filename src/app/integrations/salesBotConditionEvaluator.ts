@@ -42,8 +42,7 @@ function compare(actual: unknown, operator: string, expected: unknown): boolean 
   return false;
 }
 
-export const salesBotConditionEvaluator: SalesBotConditionPort = {
-  async evaluate({ expression, context }): Promise<SalesBotConditionResult> {
+export function matchExpression(expression: string, context: Record<string,unknown>): SalesBotConditionResult {
     const source = expression.trim();
     if (!source) return { status: 'failed', reason: 'Condição vazia.' };
 
@@ -67,5 +66,8 @@ export const salesBotConditionEvaluator: SalesBotConditionPort = {
     const actual = getPath(context, path);
     const expected = parseLiteral(rawExpected);
     return { status: 'matched', matched: compare(actual, operator.toLowerCase(), expected) };
-  },
+}
+
+export const salesBotConditionEvaluator: SalesBotConditionPort = {
+  async evaluate({ expression, context }) { return matchExpression(expression, context); },
 };

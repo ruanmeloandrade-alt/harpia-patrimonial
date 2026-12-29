@@ -390,7 +390,7 @@ Na referência, 19 controles e 2 diálogos no código. Na Hárpia, 17 controles 
 
 ### Salesbot
 
-Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 51 controles e 3 diálogos nos arquivos correspondentes.
+Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 67 controles e 4 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
@@ -415,26 +415,26 @@ Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 51 controles
 | Criar regra com data e hora exata | GroupExactScheduleRule.tsx:170 | Conferir |
 | Atualizar | GroupExactScheduleRule.tsx:264 | Conferir |
 | Salvar e agendar | GroupExactScheduleRule.tsx:303 | Conferir |
-| Reiniciar teste | SalesbotTestPhone.tsx:547 | Conferir |
-| Iniciar teste | SalesbotTestPhone.tsx:585 | Conferir |
-| Pular espera e avançar | SalesbotTestPhone.tsx:606 | Conferir |
-| Rodar novamente | SalesbotTestPhone.tsx:618 | Conferir |
+| Reiniciar teste | SalesbotTestPhone.tsx:547 | SalesbotTestPhone.tsx:263 |
+| Iniciar teste | SalesbotTestPhone.tsx:585 | SalesbotTestPhone.tsx:301 |
+| Pular espera e avançar | SalesbotTestPhone.tsx:606 | SalesbotTestPhone.tsx:322 |
+| Rodar novamente | SalesbotTestPhone.tsx:618 | SalesbotTestPhone.tsx:334 |
 | Integração conectada | SalesbotWebhookEditor.tsx:66 | Conferir |
 | URL direta | SalesbotWebhookEditor.tsx:85 | Conferir |
 | Renomear | SalesbotBuilder.tsx:1270 | Conferir |
 | Adicionar primeiro bloco | SalesbotBuilder.tsx:1589 | Conferir |
-| Zoom + | SalesbotBuilder.tsx:1606 | Conferir |
-| Zoom - | SalesbotBuilder.tsx:1616 | Conferir |
-| Centralizar | SalesbotBuilder.tsx:1623 | Conferir |
-| Testar bot | SalesbotBuilder.tsx:1642 | Conferir |
-| Desfazer | SalesbotBuilder.tsx:1655 | SalesBotWorkspace.tsx:1117 |
-| Duplicar selecionados (Ctrl + D) | SalesbotBuilder.tsx:1676 | Conferir |
-| Colar blocos copiados (Ctrl + V) | SalesbotBuilder.tsx:1690 | Conferir |
-| Excluir selecionados (Delete) | SalesbotBuilder.tsx:1697 | Conferir |
-| Limpar seleção (Esc) | SalesbotBuilder.tsx:1704 | Conferir |
+| Zoom + | SalesbotBuilder.tsx:1606 | BuilderControls.tsx:30 |
+| Zoom - | SalesbotBuilder.tsx:1616 | BuilderControls.tsx:40 |
+| Centralizar | SalesbotBuilder.tsx:1623 | BuilderControls.tsx:47 |
+| Testar bot | SalesbotBuilder.tsx:1642 | BuilderControls.tsx:54 |
+| Desfazer | SalesbotBuilder.tsx:1655 | BuilderControls.tsx:67 |
+| Duplicar selecionados (Ctrl + D) | SalesbotBuilder.tsx:1676 | BuilderControls.tsx:87 |
+| Colar blocos copiados (Ctrl + V) | SalesbotBuilder.tsx:1690 | BuilderControls.tsx:101 |
+| Excluir selecionados (Delete) | SalesbotBuilder.tsx:1697 | BuilderControls.tsx:108 |
+| Limpar seleção (Esc) | SalesbotBuilder.tsx:1704 | BuilderControls.tsx:115 |
 | Tutorial | SalesbotBuilder.tsx:1751 | Conferir |
 | Arraste para posicionar o próximo bloco | SalesbotBuilder.tsx:1772 | Conferir |
-| Desconectar cabo | SalesbotBuilder.tsx:1787 | Conferir |
+| Desconectar cabo | SalesbotBuilder.tsx:1787 | SalesBotWorkspace.tsx:1194 |
 | Excluir bot | SalesbotBuilder.tsx:2037 | Conferir |
 | Criar novo bot | SalesbotBuilder.tsx:2054 | Conferir |
 | Voltar ao menu de blocos e trocar este bloco | SalesbotBuilder.tsx:2106 | Conferir |
@@ -501,7 +501,7 @@ Na referência, 38 controles e 4 diálogos no código. Na Hárpia, 19 controles 
 
 ### Inbox
 
-Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 32 controles e 1 diálogos nos arquivos correspondentes.
+Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 38 controles e 1 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
@@ -510,9 +510,9 @@ Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 32 controles 
 | Gravar áudio para enviar | SlimInboxVoiceControls.tsx:60 | Conferir |
 | Ditado: transformar fala em texto sem enviar áudio | SlimInboxVoiceControls.tsx:61 | Conferir |
 | Cancelar | SlimInboxVoiceControls.tsx:64 | Conferir |
-| Descartar gravação | SlimInboxVoiceControls.tsx:66 | Conferir |
+| Descartar gravação | SlimInboxVoiceControls.tsx:66 | InboxWorkspaceCore.tsx:979 |
 | Enviar áudio | SlimInboxVoiceControls.tsx:66 | Conferir |
-| Fechar | SlimInboxVoiceControls.tsx:69 | OriginPicker.tsx:70 |
+| Fechar | SlimInboxVoiceControls.tsx:69 | InboxMedia.tsx:284 |
 | Tarefas do cliente | LeadCalendarTasks.tsx:39 | Conferir |
 | Concluir | LeadCalendarTasks.tsx:44 | Conferir |
 | Adicionar venda | ProfileSales.tsx:20 | Conferir |
@@ -520,8 +520,8 @@ Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 32 controles 
 | Configurações | LeadProfilePanel.tsx:371 | Conferir |
 | Adicionar campo | LeadProfilePanel.tsx:875 | Conferir |
 | Salvar arquivos deste lead | LeadProfilePanel.tsx:937 | Conferir |
-| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:616 |
-| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:617 |
+| Ações em massa | InboxPage.legacy.tsx:1413 | InboxWorkspaceCore.tsx:639 |
+| Ações do inbox | InboxPage.legacy.tsx:1414 | InboxWorkspaceCore.tsx:640 |
 | Tentar novamente | InboxPage.legacy.tsx:1542 | Conferir |
 | Todos | InboxPage.legacy.tsx:1748 | Conferir |
 | Todas as etiquetas | InboxPage.legacy.tsx:1793 | Conferir |
@@ -536,6 +536,6 @@ Na referência, 85 controles e 0 diálogos no código. Na Hárpia, 32 controles 
 | Excluir para todos | InboxPage.legacy.tsx:3675 | Conferir |
 | Remover reação | InboxPage.legacy.tsx:3771 | Conferir |
 | Mídia indisponível · Tentar novamente | InboxPage.legacy.tsx:3947 | Conferir |
-| Baixar imagem | InboxPage.legacy.tsx:3988 | Conferir |
+| Baixar imagem | InboxPage.legacy.tsx:3988 | InboxMedia.tsx:266 |
 | Etiquetas do chat | InboxPage.legacy.tsx:4390 | Conferir |
 | Falha ao carregar. Tentar novamente | InboxPage.legacy.tsx:4403 | Conferir |

@@ -150,3 +150,4 @@
 }
 dialog.hp-block-picker{margin:auto;border:0;background:transparent;padding:0;max-width:calc(100vw - 2rem);overflow:visible}
 dialog.hp-block-picker::backdrop{background:rgb(0 0 0 / 60%)}
+.sb-tools-overlay{position:absolute;inset:0;z-index:52;pointer-events:none}.sb-tools-overlay>*:not(.pointer-events-none){pointer-events:auto}

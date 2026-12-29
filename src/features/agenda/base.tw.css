@@ -49,3 +49,6 @@
 @source "../dashboard/Comparison*.tsx";
 @source "../dashboard/DrilldownDrawer.tsx";
 @theme {--color-danger:#a43330;--color-info:#236652;}
+@source "../salesbot/SalesbotTestPhone.tsx";
+@source "../salesbot/BuilderControls.tsx";
+@source "../inbox/InboxMedia.tsx";

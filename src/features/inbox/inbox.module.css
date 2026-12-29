@@ -1112,3 +1112,15 @@
 .hpThread{display:flex;align-items:center;min-width:0}
 .hpThread button{flex-grow:1;min-width:0}
 @media(min-width:1181px){.workspace{grid-template-columns:360px minmax(250px,290px) minmax(0,1fr);margin:0;height:100dvh;min-height:0;border-radius:0}.profileHidden{grid-template-columns:360px minmax(0,1fr)}}
+.composerArea { position:relative; }
+.inboxMedia {
+  --chat-accent:#174c3a;
+  --chat-panel:#fff;
+  --chat-panel-hover:#eff3ed;
+  --chat-meta:#56655c;
+  --chat-audio-control:#e2eee4;
+  --chat-divider:#cfdbd5;
+  max-width:100%;
+}
+.inboxMedia button {cursor:pointer}
+.inboxMedia button:disabled {cursor:default}

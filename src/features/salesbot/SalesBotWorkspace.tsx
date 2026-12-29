@@ -1,3 +1,5 @@
+import { BuilderControls, Minimap } from './BuilderControls';
+import {useLayoutEffect} from 'react';
 import { connectStep } from './connectStep';
 import { BlockPicker } from './BlockPicker';
 import { AutomationLibrary } from './AutomationLibrary';
@@ -686,6 +688,12 @@ export function SalesBotWorkspace({
   const [draftPositions, setDraftPositions] = useState<Record<string,{x:number;y:number}>>({});
   const [catalogs, setCatalogs] = useState<ProductCatalog[]>([]);
   const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
+  const [scale,setScale]=useState(1);
+  const [testOpen,setTestOpen]=useState(false);
+  const [pan,setPan]=useState({x:0,y:0});
+  const lastScale=useRef(1);
+  const pendingCenter=useRef<{x:number;y:number}|null>(null);
+  const copied=useRef<SalesBotBlock[]>([]);
   const [isCanvasPanning, setIsCanvasPanning] = useState(false);
   const historyRef = useRef<SalesBotBlock[][]>([]);
   const redoRef = useRef<SalesBotBlock[][]>([]);
@@ -772,6 +780,8 @@ export function SalesBotWorkspace({
 
   const openBuilder = (id: string) => {
     const bot = listSalesBots().find((item) => item.id === id);
+    setScale(1);setTestOpen(false);lastScale.current=1;
+    setPan({x:0,y:0});pendingCenter.current=null;
     setSelectedId(id);
     setSelectedBlockIds(new Set(bot?.blocks[0]?.id ? [bot.blocks[0].id] : []));
     setPicker(null);
@@ -876,17 +886,23 @@ export function SalesBotWorkspace({
 
   const deleteSelected = () => deleteBlocks(selectedBlockIds);
 
-  const duplicateSelected = () => {
-    if (!selected || !canManage) return;
-    const chosen = selected.blocks.filter((block) => selectedBlockIds.has(block.id) && block.type !== 'trigger');
-    if (!chosen.length) return;
+  const editableSelection = selected?.blocks.filter(b=>selectedBlockIds.has(b.id)&&b.type!=='trigger')??[];
+  const copyBlocks=()=>{
+    if(!canManage||!editableSelection.length)return;
+    copied.current=cloneBlocks(editableSelection);
+    setNotice('Blocos copiados. Use Ctrl + V para colar neste ou em outro fluxo.');
+  };
+  const duplicateSelected=()=>insertCopies(editableSelection);
+  const insertCopies=(chosen:SalesBotBlock[])=>{
+    if(!canManage||!selected)return;
+    if(!chosen.length){setNotice('Selecione e copie os blocos antes de colar.');return;}
     pushHistory();
     const idMap = new Map(chosen.map((block) => [block.id,createUiId('block')]));
     const copies = chosen.map((block) => ({
       ...cloneBlocks([block])[0],
       id:idMap.get(block.id)!,
-      x:(block.x ?? 80)+55,
-      y:(block.y ?? 90)+55,
+      x:Math.min(CANVAS_WIDTH-NODE_WIDTH-20,(block.x ?? 80)+55),
+      y:Math.min(CANVAS_HEIGHT-260,(block.y ?? 90)+55),
       nextBlockId:block.nextBlockId && idMap.has(block.nextBlockId) ? idMap.get(block.nextBlockId)! : null,
       falseNextBlockId:block.falseNextBlockId && idMap.has(block.falseNextBlockId) ? idMap.get(block.falseNextBlockId)! : null,
       routes:Object.fromEntries(Object.entries(block.routes ?? {}).map(([key,target]) => [key,target && idMap.has(target) ? idMap.get(target)! : null])),
@@ -915,8 +931,8 @@ export function SalesBotWorkspace({
     const move = (moveEvent:PointerEvent) => {
       const drag = dragRef.current;
       if (!drag) return;
-      const dx = moveEvent.clientX-drag.startX;
-      const dy = moveEvent.clientY-drag.startY;
+      const dx = (moveEvent.clientX-drag.startX)/scale;
+      const dy = (moveEvent.clientY-drag.startY)/scale;
       const latest:Record<string,{x:number;y:number}> = {};
       Object.entries(drag.initial).forEach(([blockId,pos]) => {
         latest[blockId] = {
@@ -955,15 +971,15 @@ export function SalesBotWorkspace({
     if (event.ctrlKey || event.metaKey) {
       if (!canManage) return;
       const rect = canvas.getBoundingClientRect();
-      const startX = event.clientX-rect.left+canvas.scrollLeft;
-      const startY = event.clientY-rect.top+canvas.scrollTop;
+      const startX = (event.clientX-rect.left+canvas.scrollLeft)/scale;
+      const startY = (event.clientY-rect.top+canvas.scrollTop)/scale;
       const box = document.createElement('div');
       box.className = 'sb-selection-box';
       stage.appendChild(box);
 
       const move = (moveEvent:PointerEvent) => {
-        const currentX = moveEvent.clientX-rect.left+canvas.scrollLeft;
-        const currentY = moveEvent.clientY-rect.top+canvas.scrollTop;
+        const currentX = (moveEvent.clientX-rect.left+canvas.scrollLeft)/scale;
+        const currentY = (moveEvent.clientY-rect.top+canvas.scrollTop)/scale;
         const left=Math.min(startX,currentX), top=Math.min(startY,currentY);
         const width=Math.abs(currentX-startX), height=Math.abs(currentY-startY);
         Object.assign(box.style,{ left:`${left}px`,top:`${top}px`,width:`${width}px`,height:`${height}px` });
@@ -975,8 +991,8 @@ export function SalesBotWorkspace({
       };
       const up = (upEvent:PointerEvent) => {
         cleanup();
-        const endX=upEvent.clientX-rect.left+canvas.scrollLeft;
-        const endY=upEvent.clientY-rect.top+canvas.scrollTop;
+        const endX=(upEvent.clientX-rect.left+canvas.scrollLeft)/scale;
+        const endY=(upEvent.clientY-rect.top+canvas.scrollTop)/scale;
         const left=Math.min(startX,endX), right=Math.max(startX,endX), top=Math.min(startY,endY), bottom=Math.max(startY,endY);
         const ids=selected.blocks.filter((block,index) => {
           if (block.type === 'trigger') return false;
@@ -1059,21 +1075,48 @@ export function SalesBotWorkspace({
     refresh(selected.id);
   };
 
-  const centerBlock = (id:string) => {
-    const canvas=canvasRef.current;
-    const pos=positions.get(id);
-    if(!canvas || !pos) return;
-    canvas.scrollTo({left:Math.max(0,pos.x-canvas.clientWidth/2+NODE_WIDTH/2),top:Math.max(0,pos.y-canvas.clientHeight/2+80),behavior:'smooth'});
+  const bounds=useMemo(()=>{
+    const ps=[...positions.values()];
+    const x=Math.min(...ps.map(p=>p.x),CANVAS_WIDTH)-44;
+    const y=Math.min(...ps.map(p=>p.y),CANVAS_HEIGHT)-44;
+    return {x,y,w:Math.max(...ps.map(p=>p.x),0)+NODE_WIDTH+44-x,h:Math.max(...ps.map(p=>p.y),0)+DEFAULT_NODE_HEIGHT+44-y};
+  },[positions]);
+  const jumpToWorld=(x:number,y:number)=>{
+    const el=canvasRef.current;if(!el)return;
+    el.scrollTo(Math.max(0,x*scale-el.clientWidth/2),Math.max(0,y*scale-el.clientHeight/2));
+  };
+  useLayoutEffect(()=>{
+    const el=canvasRef.current;if(!el)return;
+    const at=pendingCenter.current??{x:(el.scrollLeft+el.clientWidth/2)/lastScale.current,y:(el.scrollTop+el.clientHeight/2)/lastScale.current};
+    lastScale.current=scale;pendingCenter.current=null;
+    jumpToWorld(at.x,at.y);
+  },[scale,mode]);
+  const fitToView=()=>{
+    const el=canvasRef.current;if(!el||!positions.size)return;
+    const s=Math.min(2,Math.max(0.25,Math.min(el.clientWidth/bounds.w,el.clientHeight/bounds.h)));
+    const x=bounds.x+bounds.w/2,y=bounds.y+bounds.h/2;
+    if(s===scale)jumpToWorld(x,y);else{pendingCenter.current={x,y};setScale(s)}
   };
 
   useEffect(() => {
     const handler=(event:KeyboardEvent) => {
-      if(mode!=='builder' || !canManage) return;
+      if(mode!=='builder')return;
+      if(event.key==='Escape'){
+        if(testOpen)setTestOpen(false);
+        else if(picker)setPicker(null);
+        else setSelectedBlockIds(new Set());
+        return;
+      }
+      if(!canManage||testOpen||picker) return;
       const target=event.target as HTMLElement|null;
       const editing=target?.matches('input,textarea,select,[contenteditable="true"]');
       if(editing) return;
       const command=event.ctrlKey || event.metaKey;
-      if(command && event.key.toLowerCase()==='z'){
+      if(command&&event.key.toLowerCase()==='c'&&editableSelection.length){
+        event.preventDefault();copyBlocks();
+      }else if(command&&event.key.toLowerCase()==='v'&&copied.current.length){
+        event.preventDefault();insertCopies(copied.current);
+      }else if(command && event.key.toLowerCase()==='z'){
         event.preventDefault();
         if(event.shiftKey) redo(); else undo();
       } else if(command && event.key.toLowerCase()==='y'){
@@ -1126,8 +1169,9 @@ export function SalesBotWorkspace({
     {!selected?<div className="f05-empty f05-empty--large">SalesBot não encontrado.</div>:<>
       <div className={`f05-validation ${validationIssues.length===0?'f05-validation--ok':''}`}><strong>{validationIssues.length===0?'Fluxo válido':`${validationIssues.length} pendência(s)`}</strong><span>{validationIssues[0]??'O SalesBot pode ser ativado.'}</span></div>
       <div className="sb-canvas-frame">
-        <div className={`sb-canvas-area ${isCanvasPanning?'is-panning':''}`} ref={canvasRef}>
-          <div className="sb-canvas-stage" ref={stageRef} style={{width:CANVAS_WIDTH,height:CANVAS_HEIGHT}} onPointerDown={canvasPointerDown} onClick={(event)=>{if(suppressCanvasClickRef.current)return;if(event.target===stageRef.current){setSelectedBlockIds(new Set());setPicker(null);}}}>
+        <div className={`sb-canvas-area ${isCanvasPanning?'is-panning':''}`} ref={canvasRef} onScroll={e=>setPan({x:-e.currentTarget.scrollLeft,y:-e.currentTarget.scrollTop})} style={{backgroundSize:(20*scale)+"px "+(20*scale)+"px"}}>
+          <div style={{width:CANVAS_WIDTH*scale,height:CANVAS_HEIGHT*scale,overflow:"clip"}}>
+          <div className="sb-canvas-stage" ref={stageRef} style={{width:CANVAS_WIDTH,height:CANVAS_HEIGHT,transform:"scale("+scale+")",transformOrigin:"0 0"}} onPointerDown={canvasPointerDown} onClick={(event)=>{if(suppressCanvasClickRef.current)return;if(event.target===stageRef.current){setSelectedBlockIds(new Set());setPicker(null);}}}>
             <CanvasConnections blocks={selected.blocks} positions={positions}/>
             {selected.blocks.map((block,index)=>{
               const pos=positions.get(block.id)??blockPosition(block,index);
@@ -1147,28 +1191,25 @@ export function SalesBotWorkspace({
                   const pickerOpen=picker?.blockId===block.id&&picker.branch===output.branch;
                   return <div className="sb-output-row" key={output.branch}>
                     <span><i className={`sb-output-dot ${output.tone??''}`}/><b>{output.label}</b></span>
-                    {target?<span className="sb-output-target">{target.label}<button type="button" onClick={(event)=>{event.stopPropagation();disconnect(block,output.branch);}}>Desconectar</button></span>:canManage?<button type="button" className="sb-next-button" onClick={(event)=>{event.stopPropagation();setPicker(pickerOpen?null:{blockId:block.id,branch:output.branch});}}>+ Próximo passo</button>:null}
+                    {target?<span className="sb-output-target">{target.label}<button type="button" onClick={(event)=>{event.stopPropagation();disconnect(block,output.branch);}}>Desconectar cabo</button></span>:canManage?<button type="button" className="sb-next-button" onClick={(event)=>{event.stopPropagation();setPicker(pickerOpen?null:{blockId:block.id,branch:output.branch});}}>+ Próximo passo</button>:null}
 
                   </div>;
                 })}</div>:null}
               </article>;
             })}
-            {selectedBlockIds.size>1?<div className="sb-selection-toolbar"><b>{selectedBlockIds.size} blocos selecionados</b><button type="button" className="secondary" onClick={duplicateSelected}>Duplicar</button><button type="button" className="danger" onClick={deleteSelected}>Excluir</button></div>:null}
+          </div>
           </div>
         </div>
-        <div className="sb-minimap-panel">
-          <strong>Mapa</strong>
-          <div className="sb-minimap-stage">
-            {selected.blocks.map((block,index)=>{
-              const pos=positions.get(block.id)??blockPosition(block,index);
-              const left=pos.x/CANVAS_WIDTH*176;
-              const top=pos.y/CANVAS_HEIGHT*104;
-              return <button key={block.id} type="button" className={`sb-mini-node ${block.type==='trigger'?'start':''} ${selectedBlockIds.has(block.id)?'active':''}`} style={{left,top}} title={block.type==='trigger'?'Iniciar SalesBot':block.label} onClick={()=>{setSelectedBlockIds(new Set([block.id]));centerBlock(block.id);}}>{block.type==='trigger'?'▶':''}</button>;
-            })}
-          </div>
+        <div className="hp-agenda sb-tools-overlay">
+          {positions.size>0&&!testOpen&&<Minimap canvasRef={canvasRef} blocks={selected.blocks.map(b=>({...b,...positions.get(b.id)}))} bbox={bounds} pan={pan} scale={scale} onJump={jumpToWorld}/>}
+          {canManage&&selected.blocks.length===1&&selected.blocks[0].type==='trigger'&&!testOpen&&
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <button type="button" className="pointer-events-auto inline-flex items-center gap-1.5 text-sm bg-primary text-white px-4 py-2 rounded shadow-lg" onClick={()=>setPicker({blockId:selected.blocks[0].id,branch:'next'})}>+ Adicionar primeiro bloco</button>
+            </div>}
         </div>
+        <BuilderControls canManage={!!canManage} active={selected} selected={new Set(editableSelection.map(b=>b.id))} setSelected={setSelectedBlockIds} scale={scale} setScale={setScale} fitToView={fitToView} undo={undo} undoDepth={historyRef.current.length} testOpen={testOpen} setTestOpen={setTestOpen} copyBlocks={copyBlocks} pasteBlocks={()=>insertCopies(copied.current)} duplicateBlocks={duplicateSelected} removeBlocks={deleteBlocks}/>
       </div>
-      <div className="sb-builder-hint">Arraste o plano de fundo para mover a tela. Arraste o cabeçalho do bloco para mover o bloco. Ctrl + arrastar no fundo seleciona vários. Ctrl + D duplica. Ctrl + Z desfaz. Ctrl + Shift + Z ou Ctrl + Y refaz.</div>
+      <div className="sb-builder-hint">Arraste o plano de fundo para mover a tela. Arraste o cabeçalho do bloco para mover o bloco. Ctrl + arrastar no fundo seleciona vários. Ctrl + D duplica. Ctrl + C copia. Ctrl + V cola. Esc limpa a seleção. Ctrl + Z desfaz. Ctrl + Shift + Z ou Ctrl + Y refaz.</div>
     </>}
   </section>;
 }

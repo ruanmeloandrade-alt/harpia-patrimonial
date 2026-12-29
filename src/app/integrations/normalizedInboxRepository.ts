@@ -54,6 +54,8 @@ type MessageRow = {
 };
 
 type AttachmentRow = {
+  storage_path: string|null;
+  storage_bucket: string|null;
   message_id: string;
   name: string | null;
   mime_type: string | null;
@@ -78,6 +80,8 @@ function attachmentFromRow(row: AttachmentRow | undefined): MessageAttachment | 
   if (!row) return undefined;
   return {
     name: row.name ?? undefined,
+    storageBucket: row.storage_bucket ?? undefined,
+    storagePath: row.storage_path ?? undefined,
     mimeType: row.mime_type ?? undefined,
     url: row.url ?? undefined,
     size: row.size_bytes ?? undefined,
@@ -132,6 +136,8 @@ function attachmentToRow(message: InboxMessage) {
   return {
     message_id: message.id,
     name: message.attachment.name ?? null,
+    storage_bucket: message.attachment.storageBucket ?? null,
+    storage_path: message.attachment.storagePath ?? null,
     mime_type: message.attachment.mimeType ?? null,
     url: message.attachment.url ?? null,
     size_bytes: message.attachment.size ?? null,
@@ -272,7 +278,7 @@ export async function hydrateNormalizedInboxRepository() {
       .order('created_at', { ascending: true }),
     supabase
       .from('inbox_message_attachments')
-      .select('message_id,name,mime_type,url,size_bytes')
+      .select('message_id,name,mime_type,url,size_bytes,storage_bucket,storage_path')
       .order('created_at', { ascending: true }),
   ]);
 
