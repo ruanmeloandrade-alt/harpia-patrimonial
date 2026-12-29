@@ -36,9 +36,9 @@ export function FunnelHeader(props:Props){
  editable={props.editing&&canManage} onRename={props.onRename} onCreate={canManage?props.onCreate:undefined}
  onDelete={canManage?props.onDelete:undefined}/>
 <div className="hidden md:flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
- <span className="font-semibold text-foreground">{summary.total}</span> leads
+ <span className="font-semibold text-foreground">{summary.total}</span> {summary.total===1?'lead':'leads'}
  <span className="text-muted-foreground/40">·</span>
- <span className="font-semibold text-foreground">{summary.abertas}</span> abertas
+ <span className="font-semibold text-foreground">{summary.abertas}</span> {summary.abertas===1?'aberta':'abertas'}
  <span className="text-muted-foreground/40">·</span>
  <span className="font-semibold text-foreground">{formatBRL(summary.valorAbertas)}</span> em aberto
  {props.editing && (

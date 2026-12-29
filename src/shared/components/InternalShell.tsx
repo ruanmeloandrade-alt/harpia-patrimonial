@@ -13,10 +13,11 @@ import { NotificationCenter } from '../../features/notifications/NotificationCen
 import { installRuntimeLocaleObserver } from '../../features/settings/runtime-preferences';
 import './workspace.css';
 
-import { Bot, ChevronDown, Columns3, Menu, CalendarDays, Building2, House, LogOut, History, Workflow, Settings2, MessageCircle, Target } from "lucide-react";
+import { AutomationLinks } from './AutomationLinks';
+import { Bot, ChevronDown, Columns3, Menu, CalendarDays, Building2, House, Workflow, Settings2, MessageCircle, Target } from "lucide-react";
 export function InternalShell({ children }: PropsWithChildren) {
   const auth = useAuth();
-  const {pathname, navigate} = useAppRouter();
+  const {pathname} = useAppRouter();
   const path = pathname.replace(/\/+$/, "");
   useEffect(() => {document.body.dataset.harpiaShell="1";return () => { delete document.body.dataset.harpiaShell; };},[]);
   useEffect(() => installRuntimeLocaleObserver(), []);
@@ -53,10 +54,6 @@ export function InternalShell({ children }: PropsWithChildren) {
     };
   }, [auth.user?.id]);
 
-  async function logout() {
-    await auth.signOut();
-    navigate('/interno/entrar', { replace: true });
-  }
 
   const P = PERMISSIONS;
   function link(label: string, slug: string, ...permissions: string[]) {
@@ -80,8 +77,7 @@ export function InternalShell({ children }: PropsWithChildren) {
   ];
   const collapsible = true;
   return <div className="hp-console"><div className="internal-main">
-    {["/interno/automatize","/interno/salesbot","/interno/execucoes"].includes(path) && <nav aria-label="Automações" className="hp-mode">{modules[5].allowed && <AppLink href="/interno/salesbot"><Bot size={16}/> Salesbot</AppLink>}{[P.AUTOMATIONS_VIEW,P.AUTOMATIONS_MANAGE].some(auth.hasPermission) && <AppLink href="/interno/automatize"><Workflow size={16}/> Gatilhos</AppLink>}<AppLink href="/interno/execucoes"><History size={16}/> Execuções</AppLink></nav>}
-    {["/interno/configuracoes","/interno/usuarios","/interno/integracoes","/interno/permissoes"].includes(path) && <nav className="hp-mode" aria-label="Conta"><AppLink href="/interno/configuracoes">Configurações</AppLink><button type="button" onClick={logout}><LogOut size={16}/> Sair</button></nav>}
+    {["/interno/automatize","/interno/execucoes"].includes(path) && <AutomationLinks/>}
     <ActivityNoticePopup key={auth.user?.id}/>{children}</div>
     <Dock key={path} path={path} modules={modules} collapsible={collapsible} />
     {auth.user && (auth.hasPermission(P.CALENDAR_VIEW) || auth.hasPermission(P.CALENDAR_MANAGE)) && <CalendarNoticePopup key={auth.user.id} userId={auth.user.id}/>}

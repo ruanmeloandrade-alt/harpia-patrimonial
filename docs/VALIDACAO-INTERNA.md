@@ -18,7 +18,7 @@ O [mapa de rotas e ações](MAPA-ROTAS-E-ACOES.md) separa a árvore de rotas ger
 | Agenda | Tarefa, reunião, visita e abertura de Agendar post. Alternância de formatos e retorno sem upload. Gravação e arquivamento isolados | Upload de mídia em ambiente dedicado. Publicação na Meta fora desta etapa |
 | Configurar | Geral, 14 campos de horário, duas opções de notificações, áreas avançadas e abertura de WhatsApp Web com consulta autenticada | Verificar recebimento de avisos no navegador, recuperação de sessão após autorização e recursos ausentes de gestão por conta |
 | Tutoriais | Lista e abertura de novo módulo. Permissões e validação de URL na cópia | Conferência do ciclo de edição de aulas no navegador |
-| Imóveis | Três imóveis publicados e 48 imagens preservadas. Catálogo e detalhes na entrada pública em computador e celular. Importação repetida e edição na cópia | Confirmar edição por operador no domínio final |
+| Imóveis | Três imóveis publicados e 48 imagens preservadas. Catálogo e detalhes na entrada pública em computador e celular. Importação repetida e edição na cópia. Na sessão local autenticada, Editar carregou Botafogo Easy 147 e Cancelar voltou ao cadastro vazio sem gravar | Confirmar edição por operador no domínio final |
 | Condomínios | Abertura de cadastro. Unidades, ocorrências, contratos e lançamentos na cópia. Testes de vencimento, reajuste, atraso e repasse | Homologar regras com operação. Cobrança, split bancário e emissão de apólice não foram ativados |
 
 O cálculo local de atraso usa juros simples e mês de 30 dias. O reajuste anual usa a taxa informada no contrato. Liquidação contábil e controle de seguro não movimentam dinheiro nem emitem apólices.
@@ -60,3 +60,9 @@ O cartão de acesso, os campos e a exibição de senha usam os componentes da re
 ## Cabeçalho do funil
 
 A comparação com a referência aberta identificou a falta dos totais e do seletor “Abrir em”. Na Hárpia, a sessão autenticada local exibiu os três indicadores e o seletor. A escolha da última opção persistiu ao recarregar. A seleção foi devolvida a “Primeira etapa” e conferida novamente após recarregar. A preferência é local ao navegador, por operador e funil. Valores e etapas são da própria Hárpia. As larguras dos controles variam com o conteúdo de cada organização.
+
+## Revisão da navegação e capturas
+
+Na revisão visual, a página Configurar passou a ter uma única ação Sair. Na sessão interna da Hárpia, o acesso a Configurações avançadas abriu os links permitidos para Gatilhos e Execuções. Ambos abriram as próprias rotas e o retorno a Salesbot abriu a Central de Automações. O cabeçalho da referência substitui a faixa antiga da listagem. O sino de notificações abre junto com o menu inferior, separado do botão de recolher. O campo Buscar bot tem espaço reservado à lupa. Nenhum erro da aplicação foi registrado durante essa conferência.
+
+As imagens identificadas como locais usam a sessão autorizada na origem de validação. O filtro temporário “Demonstração Hárpia” retira nomes e contatos das imagens do Funil e de Clientes. Na Inbox o recorte mostra apenas filtros e a ação de abrir conversa. As capturas de entrada e cadastro na Railway são anteriores à autenticação. Uma captura ou resposta HTTP isolada não comprova o ciclo dentro da conta de cliente.

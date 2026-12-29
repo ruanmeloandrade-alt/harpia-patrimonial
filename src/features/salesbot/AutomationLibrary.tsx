@@ -35,8 +35,8 @@ export function AutomationLibrary({bots,canManage,creating,error,refresh,openEdi
  }
  const commitRename=(id:string)=>{if(renamingId!==id)return;setRenamingId(null);if(renameValue.trim())modify(()=>updateSalesBot(id,{name:renameValue.trim()}))};
  const botName=(bot:SalesBotDefinition)=>bot.name;
- return <div className="hp-agenda"><div data-automation-page className="flex min-h-dvh w-full bg-background text-foreground">
-   <main className="flex-1 min-w-0 overflow-y-auto">
+ return <div className="hp-agenda"><div data-automation-page className="flex h-screen w-full bg-background text-foreground overflow-hidden">
+   <main className="flex-1 min-w-0 overflow-y-auto bg-background">
 
       <header className="min-h-14 border-b border-border flex flex-wrap items-center justify-between gap-2 pl-14 pr-3 md:px-5 py-2 sticky top-0 bg-background/95 backdrop-blur z-10">
        <div className="flex items-center gap-4">
@@ -81,11 +81,11 @@ export function AutomationLibrary({bots,canManage,creating,error,refresh,openEdi
            </p>
           </div>
          <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search aria-hidden="true" className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
            value={search}
            onChange={(e) => setSearch(e.target.value)}
-           placeholder="Buscar bot..."
+           aria-label="Buscar bot" placeholder="Buscar bot..."
            className="bg-background border border-border rounded pl-7 pr-2 py-1.5 text-xs text-foreground w-56"
           />
          </div>

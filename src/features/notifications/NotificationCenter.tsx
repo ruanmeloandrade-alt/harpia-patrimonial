@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { useAppRouter } from '../../core/router/router';
@@ -105,9 +106,9 @@ export function NotificationCenter() {
           type="button"
           className={items.length ? 'notification-center__bell has-unread' : 'notification-center__bell'}
           onClick={() => setOpen((value) => !value)}
-          aria-label="Notificações"
+          aria-label="Notificações" aria-expanded={open}
         >
-          <span aria-hidden="true">🔔</span>
+          <Bell size={18} aria-hidden="true"/>
           {items.length ? <b>{items.length > 99 ? '99+' : items.length}</b> : null}
         </button>
         {open ? (

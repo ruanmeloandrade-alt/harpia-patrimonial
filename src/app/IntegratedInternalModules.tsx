@@ -154,7 +154,7 @@ export function IntegratedSalesBot() {
   const auth = useAuth();
   const runtime = usePlatformRuntime();
   return (
-    <Front05Module>
+    <Front05Gate>
       <SalesBotWorkspace
         canManage={auth.hasPermission(PERMISSIONS.SALESBOT_MANAGE)}
         crmState={runtime.crmService?.snapshot() ?? null}
@@ -162,7 +162,7 @@ export function IntegratedSalesBot() {
         assignees={runtime.assignees}
         catalogRepository={runtime.catalogRepository}
       />
-    </Front05Module>
+    </Front05Gate>
   );
 }
 

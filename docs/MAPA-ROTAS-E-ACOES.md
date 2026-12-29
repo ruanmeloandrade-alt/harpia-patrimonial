@@ -228,7 +228,7 @@ Na referência, 24 controles e 1 diálogos no código. Na Hárpia, 50 controles 
 | Atualizar QR | EvolutionConnectPanel.tsx:503 | WhatsAppConnectPanel.tsx:163 |
 | Recuperar conexão | EvolutionConnectPanel.tsx:510 | WhatsAppConnectPanel.tsx:164 |
 | Remover instância | EvolutionConnectPanel.tsx:514 | Conferir |
-| Tutoriais | configurar.tsx:32 | SettingsWorkspace.tsx:386 |
+| Tutoriais | configurar.tsx:32 | SettingsWorkspace.tsx:388 |
 | Sair | configurar.tsx:32 | SettingsHome.tsx:38 |
 | Geral | configurar.tsx:33 | SettingsHome.tsx:39 |
 | Notificações | configurar.tsx:33 | SettingsHome.tsx:39 |

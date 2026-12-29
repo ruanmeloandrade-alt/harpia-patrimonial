@@ -1141,7 +1141,7 @@ export function SalesBotWorkspace({
   if(mode==='library') return <AutomationLibrary bots={bots} canManage={canManage} creating={creating} error={error}
     refresh={refresh} openEdit={openBuilder} openNew={()=>void create()} importBots={importFile} exportBot={exportSalesBot}/>;
 
-  return <section id="salesbotBuilder" className="f05-module sb-builder-view">
+  return <div className="f05-shell"><section id="salesbotBuilder" className="f05-module sb-builder-view">
     {selected && canManage && picker && <BlockPicker source={picker.blockId} blocks={selected.blocks}
       onClose={()=>setPicker(null)}
       onPick={(type,label)=>addFromOutput(picker.blockId,picker.branch,type,label)}
@@ -1211,5 +1211,5 @@ export function SalesBotWorkspace({
       </div>
       <div className="sb-builder-hint">Arraste o plano de fundo para mover a tela. Arraste o cabeçalho do bloco para mover o bloco. Ctrl + arrastar no fundo seleciona vários. Ctrl + D duplica. Ctrl + C copia. Ctrl + V cola. Esc limpa a seleção. Ctrl + Z desfaz. Ctrl + Shift + Z ou Ctrl + Y refaz.</div>
     </>}
-  </section>;
+  </section></div>;
 }

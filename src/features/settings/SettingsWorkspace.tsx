@@ -1,3 +1,4 @@
+import { AutomationLinks } from '../../shared/components/AutomationLinks';
 import { SettingsHome } from './SettingsHome';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth/AuthProvider';
@@ -349,6 +350,7 @@ export function SettingsWorkspace({ initialTab = 'preferences' }: SettingsWorksp
   return (
     <div className="settings-workspace">
       <button type="button" className="button" onClick={()=>{setError(null);setNotice(null);setAdvanced(false)}}>Voltar para Configurar</button>
+      <AutomationLinks/>
       <header className="settings-workspace__header">
         <div>
           <p className="eyebrow dark">CONFIGURAÇÕES</p>
