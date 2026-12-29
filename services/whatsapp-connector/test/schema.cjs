@@ -8,6 +8,7 @@ async function run(){
  create table inbox_conversations(id text primary key);
  create table user_profiles(id uuid primary key,account_type text,is_active boolean);
  grant select on inbox_conversations,user_profiles to authenticated;
+ grant select(id) on inbox_channel_accounts to service_role;
  grant usage on schema private,auth to authenticated;
  create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
  create function private.user_has_permission(uuid,text) returns boolean language sql as $$ select $1='00000000-0000-0000-0000-000000000001' $$;
