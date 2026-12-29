@@ -1,0 +1,41 @@
+/* Arquivos integrais 1638 x 2048. A arte ocupa o centro do PNG transparente.
+   As margens negativas compensam apenas o espaço transparente vertical. */
+header .brand:has(img.harpia-original), .footer-brand:has(img.harpia-original),
+.portal-side-brand:has(img.harpia-original) {
+  display:flex!important; align-items:center!important; width:auto!important; height:auto!important;
+  min-height:68px; overflow:visible!important; flex-basis:auto!important;
+}
+.home-header {min-height:76px}
+.home-header .header-inner {min-height:75px}
+img.harpia-original, header .brand img.harpia-original, .site-footer .footer-brand img.harpia-original {
+  display:block!important; width:134px!important; height:168px!important; max-height:none!important;
+  max-width:100%!important; object-fit:contain!important; object-position:center!important;
+  margin-block:-50px!important; flex-shrink:0; pointer-events:none; filter:none!important;
+}
+.site-footer img.harpia-original, .portal-side-brand img.harpia-original {margin-inline:auto}
+img.harpia-original:is(.login-logo,.onboard-logo,.brandbook-about-emblem) {
+  width:202px!important; height:253px!important; margin-block:-74px!important;
+}
+img.harpia-original.brandbook-about-emblem {margin-inline:auto}
+.auth-brand-panel::after {content:none!important}
+.auth-brand-panel::before {
+  content:""!important; position:static!important; display:block!important; opacity:1!important;
+  background:url('/assets/brand/harpia-original-white.png') center/contain no-repeat!important;
+  width:min(216px,100%)!important; height:270px!important; margin-block:-80px;
+  flex-shrink:0; z-index:auto!important;
+}
+.auth-brand-panel {gap:26px!important}
+.sidebar .sidebar-logo,.sidebar .sidebar-brand-mark {
+  content:url('/assets/brand/harpia-original-white.png')!important;
+  object-fit:contain!important; object-position:center!important; filter:none!important;
+}
+.sidebar .sidebar-logo {width:130px!important; height:162px!important; max-height:none!important; margin-block:-47px}
+.sidebar .sidebar-brand-link {overflow:visible!important; min-height:66px; justify-content:center}
+.sidebar .sidebar-brand-mark {width:54px!important;height:68px!important}
+.harpia-public .brand-mark {
+  display:block!important; background:url('/assets/brand/harpia-original-white.png') center/contain no-repeat!important;
+  font-size:0!important; width:120px!important; height:150px!important; margin-block:-44px;
+}
+.harpia-public .brand-mark+span {display:none}
+.hp-ref-brand img {content:url('/assets/brand/harpia-original-white.png')}
+.hp-ref-footer-brand>img {content:url('/assets/brand/harpia-original-green.png')}
