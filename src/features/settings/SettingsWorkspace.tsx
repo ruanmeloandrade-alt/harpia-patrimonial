@@ -1,3 +1,4 @@
+import { SettingsHome } from './SettingsHome';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { UsersPage } from '../users/UsersPage';
@@ -93,6 +94,7 @@ export function SettingsWorkspace({ initialTab = 'preferences' }: SettingsWorksp
   const canViewIntegrations = auth.hasPermission('integrations.view') || auth.hasPermission('integrations.manage');
   const canManageIntegrations = auth.hasPermission('integrations.manage');
 
+  const [advanced,setAdvanced]=useState(initialTab!=="general");
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [settings, setSettings] = useState<OrganizationSettings | null>(null);
   const [userPreferences, setUserPreferences] = useState<UserPreferences>({ ...DEFAULT_USER_PREFERENCES });
@@ -341,8 +343,12 @@ export function SettingsWorkspace({ initialTab = 'preferences' }: SettingsWorksp
     }
   }
 
+  if(!advanced) return <SettingsHome settings={settings} loading={loadingSettings} error={error}
+    onSave={saveOrganizationPatch} advanced={()=>{setActiveTab(canViewSettings?'general':'preferences');setAdvanced(true)}}
+    users={()=>{setActiveTab('users');setAdvanced(true)}} integrations={()=>{setActiveTab('integrations');setAdvanced(true)}}/>;
   return (
     <div className="settings-workspace">
+      <button type="button" className="button" onClick={()=>{setError(null);setNotice(null);setAdvanced(false)}}>Voltar para Configurar</button>
       <header className="settings-workspace__header">
         <div>
           <p className="eyebrow dark">CONFIGURAÇÕES</p>

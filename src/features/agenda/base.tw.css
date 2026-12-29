@@ -39,3 +39,7 @@
 @source "../crm/SavedAudiences.tsx";
 @source "../inbox/InboxWorkspaceCore.tsx";
 @source "./PostPlanner.tsx";
+@source "../settings/SettingsHome.tsx";
+@source "../settings/CalendarNoticePopup.tsx";
+@source "../crm/PipelineTriggerPicker.tsx";
+@source "../salesbot/BlockPicker.tsx";

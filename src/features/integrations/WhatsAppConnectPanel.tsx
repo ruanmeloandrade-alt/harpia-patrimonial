@@ -12,6 +12,7 @@ export function WhatsAppConnectPanel({onClose}:{onClose:()=>void}){
  const [activeSession,setActive]=useState(''),[qr,setQr]=useState(''),[phone,setPhone]=useState('');
  const [connected,setConnected]=useState(false),[qrFailed,setFailed]=useState(false);
  const operation=useRef(0);
+ const [revision,restartPoll]=useState(0);
  async function refresh(){
   const token=++operation.current;
   setBusy(true);setMessage('');setActive('');setQr('');setFailed(false);setConnected(false);setPhone('');
@@ -45,8 +46,27 @@ export function WhatsAppConnectPanel({onClose}:{onClose:()=>void}){
   }catch{if(token===operation.current)setMessage('Não foi possível iniciar o pareamento. Atualize a lista de sessões antes de tentar novamente.')}
   finally{if(token===operation.current)setBusy(false)}
  }
+ // Retry applies only to the session confirmed by this operator. Never create another one.
+ async function retry(action:'connect'|'reconnect') {
+  if(busy||connected||!activeSession)return;
+  const token=++operation.current;
+  setBusy(true);setMessage('');setQr('');setFailed(false);
+  try{
+   const state=await controlWhatsApp('status',activeSession);
+   if(token!==operation.current)return;
+   if(state.sessionId!==activeSession)throw Error();
+   if(state.status==='connected'){setConnected(true);setPhone(state.phoneNumber||'');return}
+   if(action==='reconnect'||!state.qrAvailable){
+    const next=await controlWhatsApp(action,activeSession);
+    if(next.sessionId!==activeSession)throw Error();
+   }
+   if(token===operation.current)restartPoll(i=>i+1);
+  }catch{
+   if(token===operation.current){setFailed(true);setMessage('Não foi possível recuperar a sessão selecionada. Confira o estado do conector.')}
+  }finally{if(token===operation.current)setBusy(false)}
+ }
  useEffect(()=>{
-  if(!activeSession||connected||qrFailed)return;
+  if(!activeSession||connected||qrFailed||busy)return;
   const token=operation.current;
   let closed=false,timer:number|undefined;
   const expired=window.setTimeout(()=>{closed=true;window.clearTimeout(timer);setQr('');setFailed(true)},120000);
@@ -69,7 +89,7 @@ export function WhatsAppConnectPanel({onClose}:{onClose:()=>void}){
   }
   void poll();
   return ()=>{closed=true;window.clearTimeout(timer);window.clearTimeout(expired)};
- },[activeSession,connected,qrFailed]);
+ },[activeSession,connected,qrFailed,busy,revision]);
  return <Dialog open onOpenChange={open=>{if(!open)onClose()}}>
     <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
      <DialogHeader>
@@ -129,7 +149,7 @@ export function WhatsAppConnectPanel({onClose}:{onClose:()=>void}){
                   <AlertCircle className="h-8 w-8 mx-auto" />
                   <div className="font-semibold">QR Code não gerado</div>
                   <div className="mx-auto max-w-sm text-xs text-muted-foreground">
-                    Volte à lista de sessões para tentar novamente.
+                    Use Atualizar QR ou recupere a conexão da sessão selecionada.
                   </div>
                 </div>
               ) : (
@@ -140,6 +160,8 @@ export function WhatsAppConnectPanel({onClose}:{onClose:()=>void}){
             </div>
        </div>)}
        <div className="flex flex-wrap justify-end gap-2">
+        {activeSession&&!connected&&<Button type="button" variant="outline" disabled={busy} onClick={()=>void retry('connect')}>Atualizar QR</Button>}
+        {activeSession&&qrFailed&&!connected&&<Button type="button" disabled={busy} onClick={()=>void retry('reconnect')}>Recuperar conexão</Button>}
         {(message||activeSession||choice||showNewForm)&&<Button variant="outline" disabled={busy} onClick={()=>void refresh()}>{message?'Atualizar':'Voltar'}</Button>}
         <Button variant="outline" onClick={onClose}>Fechar painel</Button>
        </div>

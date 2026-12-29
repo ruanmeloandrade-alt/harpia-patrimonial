@@ -1,3 +1,5 @@
+import { connectStep } from './connectStep';
+import { BlockPicker } from './BlockPicker';
 import { AutomationLibrary } from './AutomationLibrary';
 import {
   useEffect,
@@ -726,7 +728,7 @@ export function SalesBotWorkspace({
   }, [catalogRepository]);
 
   useEffect(() => {
-    if (mode !== 'builder' || !selected) return;
+    if (mode !== 'builder' || !selected || picker) return;
     const start = selected.blocks.find((block) => block.type === 'trigger');
     if (!start) return;
     const timer = window.setTimeout(() => {
@@ -1097,6 +1099,17 @@ export function SalesBotWorkspace({
     refresh={refresh} openEdit={openBuilder} openNew={()=>void create()} importBots={importFile} exportBot={exportSalesBot}/>;
 
   return <section id="salesbotBuilder" className="f05-module sb-builder-view">
+    {selected && canManage && picker && <BlockPicker source={picker.blockId} blocks={selected.blocks}
+      onClose={()=>setPicker(null)}
+      onPick={(type,label)=>addFromOutput(picker.blockId,picker.branch,type,label)}
+      onJump={(id)=>{
+        try {
+          const patch=connectStep(selected.blocks,picker.blockId,picker.branch,id);
+          pushHistory();
+          try{ updateSalesBotBlock(selected.id,picker.blockId,patch) }catch(err){historyRef.current.pop();throw err}
+          setPicker(null);setError('');refresh(selected.id);setSelectedBlockIds(new Set([id]));
+        }catch(err){ setPicker(null);setError(errorMessage(err,"Não foi possível conectar a etapa.")) }
+      }}/>}
     <header className="sb-builder-top">
       <div className="sb-builder-title"><button type="button" className="secondary" onClick={()=>{setMode('library');setPicker(null);}}>← SalesBots</button><div><span className="f05-kicker">Construtor</span><input className="sb-builder-name" disabled={!canManage||!selected} value={selected?.name??''} onChange={(event)=>patchBot({name:event.target.value})}/></div></div>
       <div className="sb-builder-tools">
@@ -1135,7 +1148,7 @@ export function SalesBotWorkspace({
                   return <div className="sb-output-row" key={output.branch}>
                     <span><i className={`sb-output-dot ${output.tone??''}`}/><b>{output.label}</b></span>
                     {target?<span className="sb-output-target">{target.label}<button type="button" onClick={(event)=>{event.stopPropagation();disconnect(block,output.branch);}}>Desconectar</button></span>:canManage?<button type="button" className="sb-next-button" onClick={(event)=>{event.stopPropagation();setPicker(pickerOpen?null:{blockId:block.id,branch:output.branch});}}>+ Próximo passo</button>:null}
-                    {pickerOpen?<div className="sb-next-picker" onClick={(event)=>event.stopPropagation()}><strong>Escolha o próximo bloco</strong><div>{SALESBOT_BLOCK_CATALOG.map((item)=><button type="button" key={item.type} className="secondary" onClick={()=>addFromOutput(block.id,output.branch,item.type,item.label)}><b>{item.label}</b><small>{item.description}</small></button>)}</div></div>:null}
+
                   </div>;
                 })}</div>:null}
               </article>;

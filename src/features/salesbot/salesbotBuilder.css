@@ -148,3 +148,5 @@
     grid-column: 1 !important;
   }
 }
+dialog.hp-block-picker{margin:auto;border:0;background:transparent;padding:0;max-width:calc(100vw - 2rem);overflow:visible}
+dialog.hp-block-picker::backdrop{background:rgb(0 0 0 / 60%)}

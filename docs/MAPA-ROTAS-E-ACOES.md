@@ -215,27 +215,27 @@ Na referência, 16 controles e 0 diálogos no código. Na Hárpia, 23 controles 
 
 ### Configurar
 
-Na referência, 24 controles e 1 diálogos no código. Na Hárpia, 37 controles e 1 diálogos nos arquivos correspondentes.
+Na referência, 24 controles e 1 diálogos no código. Na Hárpia, 50 controles e 1 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
-| Fechar avisos | CalendarNoticePopup.tsx:64 | Conferir |
-| WhatsApp Web | EvolutionConnectPanel.tsx:374 | WhatsAppConnectPanel.tsx:76 |
-| Novo número | EvolutionConnectPanel.tsx:394 | WhatsAppConnectPanel.tsx:85 |
+| Fechar avisos | CalendarNoticePopup.tsx:64 | CalendarNoticePopup.tsx:79 |
+| WhatsApp Web | EvolutionConnectPanel.tsx:374 | WhatsAppConnectPanel.tsx:96 |
+| Novo número | EvolutionConnectPanel.tsx:394 | WhatsAppConnectPanel.tsx:105 |
 | Definir como padrão | EvolutionConnectPanel.tsx:415 | Conferir |
 | Remover | EvolutionConnectPanel.tsx:419 | Conferir |
-| Conectar e gerar QR Code | EvolutionConnectPanel.tsx:445 | WhatsAppConnectPanel.tsx:99 |
-| Atualizar QR | EvolutionConnectPanel.tsx:503 | Conferir |
-| Recuperar conexão | EvolutionConnectPanel.tsx:510 | Conferir |
+| Conectar e gerar QR Code | EvolutionConnectPanel.tsx:445 | WhatsAppConnectPanel.tsx:119 |
+| Atualizar QR | EvolutionConnectPanel.tsx:503 | WhatsAppConnectPanel.tsx:163 |
+| Recuperar conexão | EvolutionConnectPanel.tsx:510 | WhatsAppConnectPanel.tsx:164 |
 | Remover instância | EvolutionConnectPanel.tsx:514 | Conferir |
-| Tutoriais | configurar.tsx:32 | SettingsWorkspace.tsx:380 |
-| Sair | configurar.tsx:32 | Conferir |
-| Geral | configurar.tsx:33 | Conferir |
-| Notificações | configurar.tsx:33 | Conferir |
-| Conectar por QR Code | configurar.tsx:101 | WhatsAppChannels.tsx:56 |
+| Tutoriais | configurar.tsx:32 | SettingsWorkspace.tsx:386 |
+| Sair | configurar.tsx:32 | SettingsHome.tsx:38 |
+| Geral | configurar.tsx:33 | SettingsHome.tsx:39 |
+| Notificações | configurar.tsx:33 | SettingsHome.tsx:39 |
+| Conectar por QR Code | configurar.tsx:101 | SettingsHome.tsx:58 |
 | Fechar | configurar.tsx:101 | UsersPage.tsx:350 |
 | Desconectar OpenAI | configurar.tsx:111 | Conferir |
-| Salvar horário | configurar.tsx:130 | Conferir |
+| Salvar horário | configurar.tsx:130 | SettingsHome.tsx:120 |
 | Criar acesso | configurar.tsx:150 | Conferir |
 
 ### Tutoriais
@@ -286,7 +286,7 @@ Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 90 controles
 | Ditado: transformar fala em texto sem enviar áudio | SlimInboxVoiceControls.tsx:61 | Conferir |
 | Descartar gravação | SlimInboxVoiceControls.tsx:66 | Conferir |
 | Enviar áudio | SlimInboxVoiceControls.tsx:66 | Conferir |
-| Fechar | SlimInboxVoiceControls.tsx:69 | PipelineTriggerPicker.tsx:35 |
+| Fechar | SlimInboxVoiceControls.tsx:69 | Conferir |
 | Adicionar venda | ProfileSales.tsx:20 | Conferir |
 | Vincular | Lead360Section.tsx:203 | Conferir |
 | Configurações | LeadProfilePanel.tsx:371 | Conferir |
@@ -349,7 +349,7 @@ Na referência, 224 controles e 8 diálogos no código. Na Hárpia, 90 controles
 | Excluir etapa | crm.funis-de-venda.legacy.tsx:3031 | CrmWorkspaceCore.tsx:566 |
 | Dica | crm.funis-de-venda.legacy.tsx:3043 | Conferir |
 | Salvar dica | crm.funis-de-venda.legacy.tsx:3083 | Conferir |
-| Adicionar gatilho | crm.funis-de-venda.legacy.tsx:3186 | Conferir |
+| Adicionar gatilho | crm.funis-de-venda.legacy.tsx:3186 | PipelineTriggerPicker.tsx:51 |
 | Duplicar gatilho | crm.funis-de-venda.legacy.tsx:3591 | Conferir |
 | Filtros | crm.funis-de-venda.legacy.tsx:3834 | Conferir |
 | Limpar | crm.funis-de-venda.legacy.tsx:3851 | Conferir |
@@ -390,11 +390,11 @@ Na referência, 19 controles e 2 diálogos no código. Na Hárpia, 17 controles 
 
 ### Salesbot
 
-Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 49 controles e 2 diálogos nos arquivos correspondentes.
+Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 51 controles e 3 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
-| Fechar | DuplicateNameDialog.tsx:56 | Conferir |
+| Fechar | DuplicateNameDialog.tsx:56 | BlockPicker.tsx:52 |
 | Cancelar | DuplicateNameDialog.tsx:78 | AutomationLibrary.tsx:198 |
 | Tentar novamente | crm.automacoes.legacy.tsx:72 | Conferir |
 | Ir para Dashboard | crm.automacoes.legacy.tsx:82 | Conferir |
@@ -427,7 +427,7 @@ Na referência, 117 controles e 1 diálogos no código. Na Hárpia, 49 controles
 | Zoom - | SalesbotBuilder.tsx:1616 | Conferir |
 | Centralizar | SalesbotBuilder.tsx:1623 | Conferir |
 | Testar bot | SalesbotBuilder.tsx:1642 | Conferir |
-| Desfazer | SalesbotBuilder.tsx:1655 | SalesBotWorkspace.tsx:1104 |
+| Desfazer | SalesbotBuilder.tsx:1655 | SalesBotWorkspace.tsx:1117 |
 | Duplicar selecionados (Ctrl + D) | SalesbotBuilder.tsx:1676 | Conferir |
 | Colar blocos copiados (Ctrl + V) | SalesbotBuilder.tsx:1690 | Conferir |
 | Excluir selecionados (Delete) | SalesbotBuilder.tsx:1697 | Conferir |

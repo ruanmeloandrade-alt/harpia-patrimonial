@@ -10,13 +10,13 @@ O [mapa de rotas e ações](MAPA-ROTAS-E-ACOES.md) separa a árvore de rotas ger
 |---|---|---|
 | Acesso e navegação | Sessão interna da Hárpia, menu, rotas diretas e retorno de erro sem autenticação na API protegida | Nova sessão pela entrada pública definitiva e conta comum de cliente após a troca |
 | Dashboard | Seleção de período, sincronização, exportação e edição de indicadores | Comparações e detalhamento avançado de indicadores |
-| Pipeline | Seleção de funil, abertura de novo funil, novo cliente, etapa e gestor do CRM | Equivalência do seletor de gatilhos e da edição por etapa |
+| Pipeline | Seleção de funil, abertura de novo funil, novo cliente, etapa e gestor do CRM. Catálogo de 12 gatilhos, busca e abertura de Criar tarefa com cancelamento | Editor de condições, períodos e efeitos de cada ação por etapa |
 | Clientes | Abertura da lista, formulário de cliente e duplicatas | Operações destrutivas e mesclagem não executadas |
-| Salesbot | Central, busca, importação, criação e colunas de execução no código | Editor, gatilhos e execução completa com equivalência à referência |
+| Salesbot | Central, busca, importação, criação, colunas de execução e seletor de 11 blocos no código. Três testes de ligação, ciclos e proteção de saídas | Editor completo, gatilhos e execução completa com equivalência à referência |
 | Inbox | Abas, seleção em massa, fechar selecionadas e nova conversa. Leitura, etiquetas e fechamento no banco isolado | Gaveta, mídia, reações e agrupamentos. Sem envio real |
 | Públicos | Atualização e modal de criação, filtros e prévia. Persistência e permissões na cópia | Disparo em massa limitado à prévia. Aprovação, agenda, execução e histórico pendentes |
 | Agenda | Tarefa, reunião, visita e abertura de Agendar post. Alternância de formatos e retorno sem upload. Gravação e arquivamento isolados | Upload de mídia em ambiente dedicado. Publicação na Meta fora desta etapa |
-| Configurar | Permissões da Hárpia e abertura de WhatsApp Web com consulta autenticada | Organização das preferências e ações de gestão de sessões |
+| Configurar | Geral, 14 campos de horário, duas opções de notificações, áreas avançadas e abertura de WhatsApp Web com consulta autenticada | Verificar recebimento de avisos no navegador, recuperação de sessão após autorização e recursos ausentes de gestão por conta |
 | Tutoriais | Lista e abertura de novo módulo. Permissões e validação de URL na cópia | Conferência do ciclo de edição de aulas no navegador |
 | Imóveis | Três imóveis publicados e 48 imagens preservadas. Catálogo e detalhes na entrada pública em computador e celular. Importação repetida e edição na cópia | Confirmar edição por operador no domínio final |
 | Condomínios | Abertura de cadastro. Unidades, ocorrências, contratos e lançamentos na cópia. Testes de vencimento, reajuste, atraso e repasse | Homologar regras com operação. Cobrança, split bancário e emissão de apólice não foram ativados |

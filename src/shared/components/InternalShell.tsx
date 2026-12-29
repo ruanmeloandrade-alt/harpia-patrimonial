@@ -1,3 +1,4 @@
+import { ActivityNoticePopup } from "../../features/settings/CalendarNoticePopup";
 import { PropsWithChildren, useEffect, useState } from 'react';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { PERMISSIONS } from '../../core/auth/permissions';
@@ -81,7 +82,7 @@ export function InternalShell({ children }: PropsWithChildren) {
   return <div className="hp-console"><div className="internal-main">
     {["/interno/automatize","/interno/salesbot","/interno/execucoes"].includes(path) && <nav aria-label="Automações" className="hp-mode">{modules[5].allowed && <AppLink href="/interno/salesbot"><Bot size={16}/> Salesbot</AppLink>}{[P.AUTOMATIONS_VIEW,P.AUTOMATIONS_MANAGE].some(auth.hasPermission) && <AppLink href="/interno/automatize"><Workflow size={16}/> Gatilhos</AppLink>}<AppLink href="/interno/execucoes"><History size={16}/> Execuções</AppLink></nav>}
     {["/interno/configuracoes","/interno/usuarios","/interno/integracoes","/interno/permissoes"].includes(path) && <nav className="hp-mode" aria-label="Conta"><AppLink href="/interno/configuracoes">Configurações</AppLink><button type="button" onClick={logout}><LogOut size={16}/> Sair</button></nav>}
-    {children}</div>
+    <ActivityNoticePopup key={auth.user?.id}/>{children}</div>
     <Dock key={path} path={path} modules={modules} collapsible={collapsible} />
     {auth.user && (auth.hasPermission(P.CALENDAR_VIEW) || auth.hasPermission(P.CALENDAR_MANAGE)) && <CalendarNoticePopup key={auth.user.id} userId={auth.user.id}/>}
     <NotificationCenter />
