@@ -11,6 +11,7 @@ import { InternalShell } from '../shared/components/InternalShell';
 import { IntegratedPublicExperience } from './IntegratedPublicExperience';
 import { ingestPublicLead } from './integrations/publicLeadIngest';
 import {
+  IntegratedAutomations,
   IntegratedCalendar,
   IntegratedCatalog,
   IntegratedCrm,
@@ -18,6 +19,7 @@ import {
   IntegratedExecutionLogs,
   IntegratedInbox,
   IntegratedMarketing,
+  IntegratedAudience,
   IntegratedSalesBot,
   IntegratedSettings,
 } from './IntegratedInternalModules';
@@ -52,6 +54,7 @@ export function AppRouter() {
       </ClientRoute>
     );
   }
+  if (pathname === '/sistema') return <Navigate to="/interno" />;
   if (pathname === '/interno/entrar') return <LoginPage internal />;
   if (matchesFront02PublicRoute(pathname)) return <IntegratedPublicExperience />;
 
@@ -64,6 +67,10 @@ export function AppRouter() {
       page = <IntegratedCatalog />;
       permission = undefined;
       permissions = [PERMISSIONS.CATALOG_VIEW, PERMISSIONS.CATALOG_MANAGE, PERMISSIONS.CATALOG_PUBLISH];
+    } else if (pathname === '/interno/publicos') {
+      page = <IntegratedAudience />;
+      permission = undefined;
+      permissions = [PERMISSIONS.CRM_VIEW, PERMISSIONS.CRM_MANAGE];
     } else if (pathname === '/interno/crm') {
       page = <IntegratedCrm />;
       permission = undefined;
@@ -81,7 +88,9 @@ export function AppRouter() {
       permission = undefined;
       permissions = [PERMISSIONS.SALESBOT_VIEW, PERMISSIONS.SALESBOT_MANAGE];
     } else if (pathname === '/interno/automatize') {
-      return <Navigate to="/interno/crm" />;
+      page = <IntegratedAutomations />;
+      permission = undefined;
+      permissions = [PERMISSIONS.AUTOMATIONS_VIEW, PERMISSIONS.AUTOMATIONS_MANAGE];
     } else if (pathname === '/interno/agentes-ia') {
       return <Navigate to="/interno" />;
     } else if (pathname === '/interno/execucoes') {

@@ -62,7 +62,7 @@ export function InboxWorkspace({
       ? window.sessionStorage.getItem(selectedConversationStorageKey) || undefined
       : undefined;
     const rememberedExists = remembered && snapshot.conversations.some((conversation) => conversation.id === remembered);
-    return requested ?? (rememberedExists ? remembered : undefined) ?? snapshot.conversations[0]?.id;
+    return requestedLeadId ? requested : (rememberedExists ? remembered : undefined) ?? snapshot.conversations[0]?.id;
   });
   const [selectedBotByConversation, setSelectedBotByConversation] = useState<Record<string, string>>(
     () => Object.fromEntries(botSelectionMemory),
@@ -120,6 +120,7 @@ export function InboxWorkspace({
     const snapshot = inboxService.snapshot();
     setInboxState(snapshot);
     setSelectedConversationId((current) => {
+      if (requestedLeadId) return snapshot.conversations.find(c => c.leadId === requestedLeadId)?.id;
       if (current && snapshot.conversations.some((conversation) => conversation.id === current)) {
         return current;
       }
@@ -129,8 +130,7 @@ export function InboxWorkspace({
       if (remembered && snapshot.conversations.some((conversation) => conversation.id === remembered)) {
         return remembered;
       }
-      return snapshot.conversations.find((conversation) => conversation.leadId === requestedLeadId)?.id
-        ?? snapshot.conversations[0]?.id;
+      return snapshot.conversations[0]?.id;
     });
   }, [inboxService, requestedLeadId]);
 
@@ -601,9 +601,10 @@ export function InboxWorkspace({
           />
         </div>
 
+        {requestedLeadId && !selectedConversation && <p role="status">Nenhuma conversa disponível para este contato.</p>}
         <form className={styles.sessionForm} onSubmit={openInternalSession}>
           <label htmlFor="inbox-lead-select">Nova conversa</label>
-          <select id="inbox-lead-select" name="leadId" defaultValue="">
+          <select id="inbox-lead-select" name="leadId" key={requestedLeadId} defaultValue={requestedLeadId ?? ""}>
             <option value="">Selecione um lead</option>
             {crmState.leads.map((lead) => (
               <option key={lead.id} value={lead.id}>{lead.name}</option>

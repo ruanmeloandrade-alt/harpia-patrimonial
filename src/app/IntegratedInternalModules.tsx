@@ -1,3 +1,4 @@
+import { AudienceWorkspace } from '../features/crm/AudienceWorkspace';
 import { ActivityReport } from '../features/dashboard/ActivityReport';
 import type { ReactNode } from 'react';
 import { useAuth } from '../core/auth/AuthProvider';
@@ -81,11 +82,23 @@ export function IntegratedCrm() {
   );
 }
 
+export function IntegratedAudience() {
+  const auth = useAuth();
+  const runtime = usePlatformRuntime();
+  return <OperationalGate>{runtime.crmService ?
+    <AudienceWorkspace state={runtime.crmService.snapshot()} owners={runtime.assignees}
+      canInbox={auth.hasPermission(PERMISSIONS.INBOX_VIEW) || auth.hasPermission(PERMISSIONS.INBOX_MANAGE)}
+      canSchedule={auth.hasPermission(PERMISSIONS.CALENDAR_MANAGE)} /> :
+    <FullPageState title="CRM indisponível" />}</OperationalGate>;
+}
+
 export function IntegratedCalendar() {
   const auth = useAuth();
   const runtime = usePlatformRuntime();
   return (
     <CalendarWorkspace
+      leads={(auth.hasPermission(PERMISSIONS.CRM_VIEW) || auth.hasPermission(PERMISSIONS.CRM_MANAGE)) && !runtime.operationalError
+        ? runtime.crmService?.snapshot().leads : undefined}
       assignees={runtime.assignees}
       canManage={auth.hasPermission(PERMISSIONS.CALENDAR_MANAGE)}
     />

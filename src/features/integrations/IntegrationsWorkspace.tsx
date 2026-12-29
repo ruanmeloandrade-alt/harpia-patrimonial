@@ -1,3 +1,4 @@
+import { WhatsAppChannels } from './WhatsAppChannels';
 import { useCallback, useEffect, useState } from 'react';
 import { useF05StorageListener } from '../automations/useF05StorageListener';
 import type { AICredentialVaultPort } from './aiCredentialPort';
@@ -61,11 +62,12 @@ export function IntegrationsWorkspace({ canManage = false }: IntegrationsWorkspa
       <div>
         <span className="f05-kicker">Integrações</span>
         <h2>Conexões externas e provedores</h2>
-        <p>WhatsApp permanece na operação atual. Meta e canais de marketing ficam visíveis, mas reservados para a segunda fase.</p>
+        <p>Consulte as sessões do WhatsApp Web antes de iniciar o atendimento. Meta e canais de marketing ficam visíveis, mas reservados para a segunda fase.</p>
       </div>
     </header>
 
 
+    {canManage && <WhatsAppChannels />}
     <div className="f05-subheader">
       <div>
         <span className="f05-kicker">Demais integrações</span>
@@ -86,7 +88,7 @@ export function IntegrationsWorkspace({ canManage = false }: IntegrationsWorkspa
             <h3>{item.label}</h3>
             {phaseTwo ? <span className="f05-phase-badge">Segunda fase</span> : null}
           </div>
-          <span className={`f05-status f05-status--${displayStatus}`}>{STATUS_LABELS[displayStatus]}</span>
+          <span className={`f05-status f05-status--${displayStatus}`}>{item.id === 'whatsapp' ? 'Registro: ' : ''}{STATUS_LABELS[displayStatus]}</span>
         </div>
 
         <fieldset className="f05-readonly-fieldset" disabled={!canManage || phaseTwo}>

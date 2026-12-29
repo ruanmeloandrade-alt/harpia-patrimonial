@@ -162,7 +162,9 @@ export function InternalShell({ children }: PropsWithChildren) {
       label: 'Comercial',
       items: [
         link('Funil de vendas', 'crm', P.CRM_VIEW, P.CRM_MANAGE),
+        link('Públicos', 'publicos', P.CRM_VIEW, P.CRM_MANAGE),
         link('Inbox', 'inbox', P.INBOX_VIEW, P.INBOX_MANAGE),
+        link('Automações', 'automatize', P.AUTOMATIONS_VIEW, P.AUTOMATIONS_MANAGE),
         link('SalesBot', 'salesbot', P.SALESBOT_VIEW, P.SALESBOT_MANAGE),
         link(
           'Execuções',

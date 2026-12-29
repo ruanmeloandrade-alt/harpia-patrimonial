@@ -15,6 +15,7 @@ import {
 import './calendar.css';
 
 interface CalendarWorkspaceProps {
+  leads?: {id:string;name:string}[];
   assignees: AssigneeOption[];
   canManage: boolean;
 }
@@ -22,6 +23,7 @@ interface CalendarWorkspaceProps {
 type CalendarView = 'month' | 'week' | 'day';
 
 interface Draft {
+  leadId?: string;
   kind: CalendarItemKind;
   title: string;
   date: string;
@@ -156,7 +158,7 @@ function connectionLabel(connection: GoogleCalendarConnection | null) {
   return connection.accountLabel ? `Google: ${connection.accountLabel}` : 'Google Calendar conectado';
 }
 
-export function CalendarWorkspace({ assignees, canManage }: CalendarWorkspaceProps) {
+export function CalendarWorkspace({ assignees, canManage, leads = [] }: CalendarWorkspaceProps) {
   const [view, setView] = useState<CalendarView>('month');
   const [cursor, setCursor] = useState(() => new Date());
   const [items, setItems] = useState<CalendarItem[]>([]);
@@ -240,6 +242,15 @@ export function CalendarWorkspace({ assignees, canManage }: CalendarWorkspacePro
     [periodItems],
   );
 
+  const requested = new URLSearchParams(window.location.search).get('lead');
+  const [openedFor,setOpenedFor]=useState('');
+  useEffect(()=>{
+    if (!canManage || !requested || openedFor===requested || !leads.some(l=>l.id===requested)) return;
+    setOpenedFor(requested);
+    setDraft({...initialDraft('meeting'),leadId:requested,syncToGoogle:false});
+    setFormOpen(true);
+  },[leads,requested,canManage,openedFor]);
+
   function openCreate(kind: CalendarItemKind, date = new Date(), time = '09:00') {
     setDraft(initialDraft(kind, date, time));
     setNotice('');
@@ -260,6 +271,10 @@ export function CalendarWorkspace({ assignees, canManage }: CalendarWorkspacePro
     event.preventDefault();
     if (!canManage || busy) return;
 
+    if (draft.leadId && !leads.some(l=>l.id===draft.leadId)) {
+      setError('O contato não está mais disponível. Revise a seleção.');
+      return;
+    }
     const minutes = Number(draft.duration);
     const start = new Date(`${draft.date}T${draft.time}:00`);
     if (!draft.title.trim() || Number.isNaN(start.getTime()) || !Number.isFinite(minutes) || minutes <= 0) {
@@ -279,6 +294,7 @@ export function CalendarWorkspace({ assignees, canManage }: CalendarWorkspacePro
     try {
       const item = await createCalendarItem({
         kind: draft.kind,
+        leadId: draft.leadId,
         title: draft.title,
         description: draft.description,
         startAt: start.toISOString(),
@@ -516,6 +532,7 @@ export function CalendarWorkspace({ assignees, canManage }: CalendarWorkspacePro
                     {item.syncToGoogle ? <span className={item.googleSyncStatus === 'synced' ? 'is-ready' : ''}>Google</span> : null}
                   </div>
                   <h3>{item.title}</h3>
+                  {item.leadId && leads.some(l=>l.id===item.leadId) && <p>Contato: {leads.find(l=>l.id===item.leadId)?.name}</p>}
                   <p>{formatDateTime(item.startAt)} · {durationLabel(item)}</p>
                   <small>{ownerLabel(item)}</small>
                   {item.googleMeetUrl ? <a href={item.googleMeetUrl} target="_blank" rel="noreferrer">Entrar no Google Meet</a> : null}
@@ -570,6 +587,13 @@ export function CalendarWorkspace({ assignees, canManage }: CalendarWorkspacePro
                 </select>
               </label>
 
+              <label className="calendar-field">
+                <span>Contato do CRM</span>
+                <select disabled={!leads.length} value={draft.leadId||''} onChange={e=>setDraft({...draft,leadId:e.target.value})}>
+                  <option value="">Sem vínculo</option>
+                  {leads.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+              </label>
               <label className="calendar-field">
                 <span>Responsável</span>
                 <select value={draft.assigneeId} onChange={(event) => setDraft((value) => ({ ...value, assigneeId: event.target.value }))}>

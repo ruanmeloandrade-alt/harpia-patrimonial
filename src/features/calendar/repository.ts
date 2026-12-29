@@ -31,6 +31,7 @@ export interface CalendarItem {
 }
 
 export interface CalendarItemInput {
+  leadId?: string;
   kind: CalendarItemKind;
   title: string;
   description?: string;
@@ -98,6 +99,7 @@ export async function createCalendarItem(input: CalendarItemInput): Promise<Cale
     .from('calendar_items')
     .insert({
       kind: input.kind,
+      lead_id: input.leadId || null,
       title: input.title.trim(),
       description: input.description?.trim() ?? '',
       start_at: input.startAt,

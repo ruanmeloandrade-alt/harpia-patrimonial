@@ -49,3 +49,12 @@
   background: #182820;
   color: #f9f6f0;
 }
+.hp-board.hp-audience{padding-top:32px}
+.hp-audience fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px}
+.hp-audience fieldset label{display:grid;min-width:0;padding:4px}
+.hp-board.hp-audience fieldset :is(input,select){width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid #819788;border-radius:8px}
+.hp-audience td a{display:inline-block;padding:8px;text-decoration:underline;color:inherit}
+.hp-audience details{min-width:0;padding:12px;border:1px solid #819788;border-radius:10px}
+.hp-audience summary{cursor:pointer;font-weight:600}
+.hp-audience textarea{box-sizing:border-box;display:block;width:100%;min-height:100px;resize:vertical;padding:10px;color:inherit;background:transparent;border:1px solid #819788;border-radius:8px}
+.hp-audience blockquote{margin-inline:10px;overflow-wrap:anywhere}
