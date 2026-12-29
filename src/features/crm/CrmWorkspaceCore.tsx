@@ -114,7 +114,7 @@ export function CrmWorkspace({
   );
   const [selectedLeadId, setSelectedLeadId] = useState<string | undefined>();
   const [feedback, setFeedback] = useState('');
-  const [automationOpen, setAutomationOpen] = useState(false);
+  const [automationOpen, setAutomationOpen] = useState(()=>canManage && new URLSearchParams(window.location.search).get('automacoes')==='1');
   const [pipelineModalOpen, setPipelineModalOpen] = useState(false);
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const [automationRevision, setAutomationRevision] = useState(0);

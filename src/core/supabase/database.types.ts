@@ -25,6 +25,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      harpia_inbox_status: {
+        Row: {conversation_id:string;closed_at:string|null;labels:string[]}
+        Insert: {conversation_id:string;closed_at?:string|null;labels?:string[]}
+        Update: {closed_at?:string|null;labels?:string[]}
+        Relationships: []
+      }
+      harpia_inbox_reads: {
+        Row:{conversation_id:string;user_id:string;last_read_at:string}
+        Insert:{conversation_id:string;user_id:string;last_read_at:string}
+        Update:{last_read_at:string}
+        Relationships: []
+      }
       harpia_tutorial_modules: TutorialTable<TutorialModule>
       harpia_tutorial_lessons: TutorialTable<TutorialLesson>
       harpia_property_records: {

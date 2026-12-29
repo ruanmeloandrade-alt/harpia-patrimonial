@@ -83,6 +83,7 @@ export function InboxWorkspace({
       <PersistenceErrorNotice modules={['crm', 'inbox']} />
       <InboxWorkspaceCore
         {...props}
+        canManageInbox={inboxManage}
         crmService={crmService}
         inboxService={inboxService}
         automationPort={automationPort}

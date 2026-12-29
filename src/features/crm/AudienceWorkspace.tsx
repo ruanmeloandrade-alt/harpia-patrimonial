@@ -56,19 +56,9 @@ export function AudienceWorkspace({
     (id) => ({ id, name: id }),
   );
   return (
-    <section className="hp-board hp-activity hp-audience">
-      <header>
-        <h1>Públicos</h1><AppLink href="/interno/clientes">Clientes</AppLink>
-        <button
-          onClick={() => {
-            change(emptyFilters);
-            setPage(0);
-          }}
-        >
-          Limpar filtros
-        </button>
-      </header>
-      <SavedAudiences canManage={canManage} invalid={!!invalid} filters={filters} apply={f=>{change(f);setPage(0)}}/>
+    <section>
+      <SavedAudiences state={state} canManage={canManage} invalid={!!invalid} filters={filters} apply={f=>{change(f);setPage(0)}}>
+      <button onClick={()=>{change(emptyFilters);setPage(0)}}>Limpar filtros</button>
       <fieldset>
         <legend>Segmentação de contatos</legend>
         <label>
@@ -114,6 +104,8 @@ export function AudienceWorkspace({
           <input type="date" value={filters.to} onChange={(e) => update('to', e.target.value)} />
         </label>
       </fieldset>
+      </SavedAudiences>
+      <div className="hp-board hp-activity hp-audience">
       {invalid ? (
         <p role="alert">O início precisa ser anterior ou igual ao fim.</p>
       ) : (
@@ -167,6 +159,7 @@ export function AudienceWorkspace({
           )}
         </>
       )}
+      </div>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { AutomationLibrary } from './AutomationLibrary';
 import {
   useEffect,
   useMemo,
@@ -1092,22 +1093,8 @@ export function SalesBotWorkspace({
     else await document.exitFullscreen?.();
   };
 
-  if(mode==='library'){
-    return <section className="f05-module sb-library-view">
-      <header className="f05-module__header">
-        <div><span className="f05-kicker">SalesBot</span><h2>SalesBots</h2><p>Abra um bot existente ou crie um novo para entrar no construtor.</p></div>
-        <div className="sb-library-head-actions">
-          <span className="f05-count">{bots.length} bot{bots.length===1?'':'s'}</span>
-          {canManage ? <button type="button" className="secondary" onClick={() => importInputRef.current?.click()}>Importar</button> : null}
-          {canManage ? <button type="button" onClick={() => void create()} disabled={creating} aria-busy={creating}>{creating?'Criando...':'+ Novo SalesBot'}</button> : null}
-          <input ref={importInputRef} type="file" accept=".json,.harpiabot.json,application/json" hidden onChange={(event)=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file)void importFile(file);}}/>
-        </div>
-      </header>
-      {!canManage ? <div className="f05-readonly-note">Modo leitura: sua permissão permite visualizar SalesBots, mas não alterá-los.</div> : null}
-      {error ? <div className="f05-alert">{error}</div> : null}
-      <div className="sb-library-list">{bots.length===0 ? <div className="f05-empty f05-empty--large">Nenhum SalesBot criado.</div> : bots.map((bot)=><article className="sb-library-card" key={bot.id}><div><strong>{bot.name}</strong><span>{bot.blocks.length} blocos · {bot.status}</span></div><div className="sb-library-actions"><button type="button" onClick={()=>openBuilder(bot.id)}>Editar</button><button type="button" className="secondary" onClick={()=>exportSalesBot(bot)}>Exportar</button>{canManage?<button type="button" className="secondary" onClick={()=>{try{const copy=duplicateSalesBot(bot.id);refresh(copy.id);}catch(err){setError(errorMessage(err,'Não foi possível duplicar o SalesBot.'));}}}>Duplicar</button>:null}{canManage?<button type="button" className="danger" onClick={async()=>{if(!window.confirm(`Excluir o SalesBot “${bot.name}”?`))return;try{await deleteSalesBot(bot.id);refresh();}catch(err){setError(errorMessage(err,'Não foi possível excluir o SalesBot.'));}}}>Excluir</button>:null}</div></article>)}</div>
-    </section>;
-  }
+  if(mode==='library') return <AutomationLibrary bots={bots} canManage={canManage} creating={creating} error={error}
+    refresh={refresh} openEdit={openBuilder} openNew={()=>void create()} importBots={importFile} exportBot={exportSalesBot}/>;
 
   return <section id="salesbotBuilder" className="f05-module sb-builder-view">
     <header className="sb-builder-top">

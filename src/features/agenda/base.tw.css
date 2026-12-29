@@ -33,3 +33,8 @@
 
 @source "../tutorials/TutorialsPage.tsx";
 @source "../crm/LeadsPage.tsx";
+
+@source "../salesbot/AutomationLibrary.tsx";
+@theme{--color-card-foreground:#18362a;}
+@source "../crm/SavedAudiences.tsx";
+@source "../inbox/InboxWorkspaceCore.tsx";

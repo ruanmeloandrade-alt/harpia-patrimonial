@@ -1104,3 +1104,11 @@
   background: #a33f3b;
   color: #fff;
 }
+
+.hpBar,.hpMenu{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;font-size:12px;align-items:center}
+.hpMenu{background:#fff;border:1px solid #ddd8ce;border-radius:10px;margin:4px 10px}
+.hpBar button,.hpMenu button,.hpBar select,.hpMenu input{background:#f1f2ef;color:#20372c;border:1px solid #dcdfda;border-radius:18px;font-size:12px;padding:6px 10px;cursor:pointer}
+.hpBar button[aria-pressed=true]{background:#18422f;color:#fff}
+.hpThread{display:flex;align-items:center;min-width:0}
+.hpThread button{flex-grow:1;min-width:0}
+@media(min-width:1181px){.workspace{grid-template-columns:360px minmax(250px,290px) minmax(0,1fr);margin:0;height:100dvh;min-height:0;border-radius:0}.profileHidden{grid-template-columns:360px minmax(0,1fr)}}

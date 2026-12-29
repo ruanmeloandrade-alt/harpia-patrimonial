@@ -1,3 +1,7 @@
+import { ListChecks, Plus } from 'lucide-react';
+import {AppLink} from '../../core/router/router';
+import {useInboxLists} from './useInboxLists';
+import '../agenda/agenda.css';
 import { conversationIndex, conversationIndicator, recordingExtension, chooseRecordingMime, assertInboxAudio } from './conversationTools';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -23,6 +27,7 @@ export interface AutomationOption {
 }
 
 export interface InboxWorkspaceProps {
+  canManageInbox?:boolean;
   crmService: CrmService;
   inboxService?: InboxService;
   automationPort?: InboxAutomationPort;
@@ -35,6 +40,7 @@ const botSelectionMemory = new Map<string, string>();
 const selectedConversationStorageKey = 'harpia:inbox:selected-conversation';
 
 export function InboxWorkspace({
+  canManageInbox=false,
   crmService,
   inboxService: injectedInboxService,
   automationPort: injectedAutomationPort,
@@ -563,17 +569,33 @@ export function InboxWorkspace({
     ? crmState.tags.filter((tag) => !selectedLead.tagIds.includes(tag.id))
     : [];
   const leadTasks = selectedLead ? crmService.getLeadTasks(selectedLead.id) : [];
+  const lists=useInboxLists(index);
+  const [menuOpen,setMenuOpen]=useState(false),[bulk,setBulk]=useState(false),[checked,setChecked]=useState<string[]>([]);
+  const [newTag,setNewTag]=useState('');
+  const {busy,tab}=lists;
   const normalizedConversationQuery = conversationQuery.trim().toLowerCase();
   const filteredConversations = index.ordered.filter((conversation) => {
+    if(!lists.info(conversation).visible)return false;
     if (!normalizedConversationQuery) return true;
     const lead = leadsById.get(conversation.leadId);
-    const searchable = [lead?.name, lead?.whatsapp, lead?.email, conversation.channel]
+    const searchable = [lead?.name, lead?.whatsapp, lead?.email, conversation.channel,...lists.info(conversation).labels,...(index.byThread.get(conversation.id)||[]).map(m=>m.text)]
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
     return searchable.includes(normalizedConversationQuery);
   });
 
+  const visibleIds=filteredConversations.map(c=>c.id);
+  const selected=checked.filter(id=>visibleIds.includes(id));
+  const activeTags=selectedConversation?lists.info(selectedConversation).labels:[];
+  async function applyStatus(){
+   if(!canManageInbox||!selected.length)return;
+   if(await lists.change(selected)){setChecked([]);setBulk(false);if(selectedConversationId&&selected.includes(selectedConversationId))setSelectedConversationId(undefined)}
+  }
+  async function setLabels(labels:string[]){
+   if(!canManageInbox||!selectedConversationId||busy)return;
+   if(await lists.change([selectedConversationId],labels))setNewTag('')
+  }
   return (
     <section className={profileVisible ? styles.workspace : `${styles.workspace} ${styles.profileHidden}`} aria-label="Inbox Hárpia">
       {feedback && (
@@ -589,9 +611,46 @@ export function InboxWorkspace({
             <span className={styles.kicker}>INBOX</span>
             <h1>Conversas</h1>
           </div>
-          <span className={styles.count}>{inboxState.conversations.length}</span>
+          <div className="hp-agenda">          <div className="relative flex gap-1">
+            {canManageInbox && <button type="button" aria-label="Ações em massa" title="Ações em massa" aria-pressed={bulk} disabled={busy} className="grid size-8 place-items-center rounded-full hover:bg-muted" onClick={()=>{setMenuOpen(false);setBulk(!bulk);setChecked([])}}><ListChecks size={17}/></button>}
+            <button
+              type="button"
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/5 transition-colors"
+              aria-label="Ações do inbox"
+              style={{ color: "var(--chat-text-muted)" }}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+</div></div>
         </header>
 
+<div className="hp-agenda">        {canManageInbox && bulk && <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+          {bulk && <>
+            <button type="button" disabled={busy || !visibleIds.length} className="underline" onClick={() => setChecked(selected.length === visibleIds.length ? [] : visibleIds)}>
+              {visibleIds.length && selected.length === visibleIds.length ? "Desmarcar todas" : "Selecionar exibidas"}
+            </button>
+            <button type="button" disabled={busy || !selected.length} className="rounded-lg bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-50" onClick={applyStatus}>
+              {busy ? "Atualizando…" : tab === "Fechados" ? "Reabrir selecionadas" : "Fechar selecionadas"} ({selected.length})
+            </button>
+          </>}
+        </div>}</div>
+        {lists.error&&<div role="alert">{lists.error}<button type="button" onClick={lists.retry}>Atualizar</button></div>}
+        {menuOpen&&<section className={styles.hpMenu}>
+         {canManageInbox&&selectedConversation&&<div>
+          <strong>Etiquetas do chat</strong>
+          <div className={styles.hpBar}>{lists.labels.map(name=><button key={name} disabled={busy} aria-pressed={activeTags.includes(name)}
+            onClick={()=>void setLabels(activeTags.includes(name)?activeTags.filter(t=>t!==name):[...activeTags,name])}>{name}</button>)}</div>
+          <form onSubmit={e=>{e.preventDefault();if(newTag.trim()&&!activeTags.includes(newTag.trim()))void setLabels([...activeTags,newTag.trim()])}}>
+           <input placeholder="Nova etiqueta" maxLength={40} value={newTag} onChange={e=>setNewTag(e.target.value)}/><button type="submit" disabled={!newTag.trim()||busy||activeTags.length>=40}>Adicionar</button>
+          </form>
+         </div>}
+         <AppLink href="/interno/clientes">Clientes</AppLink>
+        </section>}
+        <div className={styles.hpBar}>
+         {['Todos','Não lidas','Em aberto','Aguardando','Fechados'].map(t=><button key={t} type="button" aria-pressed={t===tab} onClick={()=>{lists.setTab(t);setChecked([])}}>{t}</button>)}
+         {!!lists.labels.length&&<select value={lists.tag} aria-label="Etiquetas" onChange={e=>{lists.setTag(e.target.value);setChecked([])}}><option value="">Todas as etiquetas</option>{lists.labels.map(t=><option key={t}>{t}</option>)}</select>}
+        </div>
         <div className={styles.conversationSearch}>
           <input
             value={conversationQuery}
@@ -602,7 +661,7 @@ export function InboxWorkspace({
         </div>
 
         {requestedLeadId && !selectedConversation && <p role="status">Nenhuma conversa disponível para este contato.</p>}
-        <form className={styles.sessionForm} onSubmit={openInternalSession}>
+        {canManageInbox&&(menuOpen||(requestedLeadId&&!selectedConversation))&&<form className={styles.sessionForm} onSubmit={openInternalSession}>
           <label htmlFor="inbox-lead-select">Nova conversa</label>
           <select id="inbox-lead-select" name="leadId" key={requestedLeadId} defaultValue={requestedLeadId ?? ""}>
             <option value="">Selecione um lead</option>
@@ -611,7 +670,7 @@ export function InboxWorkspace({
             ))}
           </select>
           <button type="submit">Abrir conversa</button>
-        </form>
+        </form>}
 
         <div className={styles.conversations}>
           {filteredConversations.length === 0 ? (
@@ -630,15 +689,16 @@ export function InboxWorkspace({
                 automation: {botActive: conversation.id===selectedConversationId && automationStatus.salesBot==='running'},
               });
               return (
+                <div className={styles.hpThread} key={conversation.id}>
+                  {bulk&&<input type="checkbox" aria-label="Selecionar conversa" checked={checked.includes(conversation.id)} onChange={e=>setChecked(e.target.checked?[...checked,conversation.id]:checked.filter(id=>id!==conversation.id))}/>}
                 <ConversationButton
-                  key={conversation.id}
                   conversation={conversation}
                   leadName={lead?.name}
                   contact={lead?.whatsapp || lead?.email}
-                  preview={[indicator?.label,lastMessage?.text || (lastMessage ? messageTypeLabel(lastMessage.type) : 'Sem mensagens ainda')].filter(Boolean).join(' · ')}
+                  preview={[lists.info(conversation).unread?lists.info(conversation).unread+" não lidas":"",...lists.info(conversation).labels,indicator?.label,lastMessage?.text || (lastMessage ? messageTypeLabel(lastMessage.type) : 'Sem mensagens ainda')].filter(Boolean).join(' · ')}
                   selected={conversation.id === selectedConversationId}
-                  onClick={() => selectConversation(conversation.id)}
-                />
+                  onClick={() => {selectConversation(conversation.id);void lists.mark(conversation.id)}}
+                /></div>
               );
             })
           )}
