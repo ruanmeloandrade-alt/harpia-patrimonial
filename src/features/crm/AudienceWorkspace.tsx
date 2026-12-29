@@ -1,3 +1,4 @@
+import { SavedAudiences } from './SavedAudiences';
 import { BroadcastPreview } from './BroadcastPreview';
 import { useState } from 'react';
 import { AppLink } from '../../core/router/router';
@@ -12,11 +13,13 @@ export function AudienceWorkspace({
   owners,
   canInbox,
   canSchedule,
+  canManage,
 }: {
   state: CrmState;
   owners: Choice[];
   canInbox: boolean;
   canSchedule: boolean;
+  canManage: boolean;
 }) {
   const [filters, change] = useState(emptyFilters);
   const [page, setPage] = useState(0);
@@ -65,6 +68,7 @@ export function AudienceWorkspace({
           Limpar filtros
         </button>
       </header>
+      <SavedAudiences canManage={canManage} invalid={!!invalid} filters={filters} apply={f=>{change(f);setPage(0)}}/>
       <fieldset>
         <legend>Segmentação de contatos</legend>
         <label>

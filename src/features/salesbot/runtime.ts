@@ -1,3 +1,4 @@
+import { matchPlainSalesbotRule } from '../../core/workspace/crm';
 import type { AIAgentCommandPort, AutomationCommandResult, CrmActionPort, SalesBotCommandPort } from '../automations/contracts';
 import { notConfiguredResult } from '../automations/contracts';
 import { getSalesBot, updateSalesBotBlock } from './repository';
@@ -200,6 +201,8 @@ function selectedButtonId(context: Record<string, unknown>, buttons: SalesBotMes
 }
 
 function validationMatches(type: string, value: string, block: SalesBotBlock): boolean {
+  const literal=matchPlainSalesbotRule(type,String(block.config.value ?? ''),value);
+  if (literal !== undefined) return literal;
   if (type === 'number') return value.trim() !== '' && Number.isFinite(Number(value));
   if (type === 'exact_number') return Number(value) === Number(block.config.value);
   if (type === 'range') {

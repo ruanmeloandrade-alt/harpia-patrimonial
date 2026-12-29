@@ -1,4 +1,4 @@
-import { PropsWithChildren, useEffect, useId, useRef, useState } from 'react';
+import { PropsWithChildren, useEffect, useState } from 'react';
 import { useAuth } from '../../core/auth/AuthProvider';
 import { PERMISSIONS } from '../../core/auth/permissions';
 import { AppLink, useAppRouter } from '../../core/router/router';
@@ -7,101 +7,17 @@ import {
   applyOrganizationRegionalPreferences,
 } from '../../features/settings/core/settings-service';
 import { applyUserAppearance, getUserPreferences } from '../../features/settings/user-preferences-service';
+import { CalendarNoticePopup } from '../../features/agenda/CalendarNoticePopup';
 import { NotificationCenter } from '../../features/notifications/NotificationCenter';
 import { installRuntimeLocaleObserver } from '../../features/settings/runtime-preferences';
 import './workspace.css';
 
-import { readSidebarPreference, writeSidebarPreference, parseSidebarStorageEvent } from './sidebarState';
-
-// AppSidebar e estado de navegação da Slim 6e500d0. Autenticação e permissões da Hárpia.
+import { Bot, ChevronDown, Columns3, Menu, CalendarDays, Building2, House, LogOut, History, Workflow, Settings2, MessageCircle, Target } from "lucide-react";
 export function InternalShell({ children }: PropsWithChildren) {
   const auth = useAuth();
-  const { pathname: currentPath, navigate } = useAppRouter();
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-  const navId = useId();
-  const asideRef = useRef<HTMLElement>(null);
-  const mobileTrigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const previousShell = document.body.dataset.harpiaShell;
-    document.body.dataset.harpiaShell = '1';
-    try {
-      setCollapsed(readSidebarPreference(window.localStorage));
-    } catch {
-      /* no-op */
-    }
-    const sync = (event: StorageEvent) => {
-      const next = parseSidebarStorageEvent(event.key, event.newValue);
-      if (next !== null) setCollapsed(next);
-    };
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener('storage', sync);
-      if (previousShell === undefined) delete document.body.dataset.harpiaShell;
-      else document.body.dataset.harpiaShell = previousShell;
-    };
-  }, []);
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [currentPath]);
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const media = window.matchMedia('(min-width: 768px)');
-    const closeOnDesktop = () => {
-      if (media.matches) setMobileOpen(false);
-    };
-    media.addEventListener('change', closeOnDesktop);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const focusable = () =>
-      Array.from(
-        asideRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),[tabindex="0"]') ??
-          [],
-      ).filter((el) => el.getClientRects().length > 0);
-    const frame = window.requestAnimationFrame(() => focusable()[0]?.focus());
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setMobileOpen(false);
-      }
-      if (event.key !== 'Tab') return;
-      const items = focusable();
-      const first = items[0];
-      const last = items.at(-1);
-      if (!first || !last) return;
-      if (
-        event.shiftKey &&
-        (document.activeElement === first || !asideRef.current?.contains(document.activeElement))
-      ) {
-        event.preventDefault();
-        last.focus();
-      } else if (
-        !event.shiftKey &&
-        (document.activeElement === last || !asideRef.current?.contains(document.activeElement))
-      ) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', key);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      media.removeEventListener('change', closeOnDesktop);
-      document.removeEventListener('keydown', key);
-      document.body.style.overflow = previousOverflow;
-      mobileTrigger.current?.focus();
-    };
-  }, [mobileOpen]);
-  function toggleCollapsed() {
-    const next = !collapsed;
-    setCollapsed(next);
-    try {
-      writeSidebarPreference(window.localStorage, next);
-    } catch {
-      /* no-op */
-    }
-  }
+  const {pathname, navigate} = useAppRouter();
+  const path = pathname.replace(/\/+$/, "");
+  useEffect(() => {document.body.dataset.harpiaShell="1";return () => { delete document.body.dataset.harpiaShell; };},[]);
   useEffect(() => installRuntimeLocaleObserver(), []);
 
   useEffect(() => {
@@ -149,126 +65,54 @@ export function InternalShell({ children }: PropsWithChildren) {
       allowed: !permissions.length || permissions.some(auth.hasPermission),
     };
   }
-  const groups = [
-    {
-      label: 'Operação',
-      items: [
-        link('Painel', '', P.DASHBOARD_VIEW),
-        link('Imóveis', 'catalogo', P.CATALOG_VIEW, P.CATALOG_MANAGE, P.CATALOG_PUBLISH),
-        link('Agenda', 'calendario', P.CALENDAR_VIEW, P.CALENDAR_MANAGE),
-      ],
-    },
-    {
-      label: 'Comercial',
-      items: [
-        link('Funil de vendas', 'crm', P.CRM_VIEW, P.CRM_MANAGE),
-        link('Públicos', 'publicos', P.CRM_VIEW, P.CRM_MANAGE),
-        link('Inbox', 'inbox', P.INBOX_VIEW, P.INBOX_MANAGE),
-        link('Automações', 'automatize', P.AUTOMATIONS_VIEW, P.AUTOMATIONS_MANAGE),
-        link('SalesBot', 'salesbot', P.SALESBOT_VIEW, P.SALESBOT_MANAGE),
-        link(
-          'Execuções',
-          'execucoes',
-          P.SALESBOT_VIEW,
-          P.SALESBOT_MANAGE,
-          P.AUTOMATIONS_VIEW,
-          P.AUTOMATIONS_MANAGE,
-        ),
-        link('Marketing', 'marketing'),
-      ],
-    },
-    {
-      label: 'Configurações',
-      items: [
-        link('Geral', 'configuracoes'),
-        link('Integrações', 'integracoes', P.INTEGRATIONS_VIEW, P.INTEGRATIONS_MANAGE),
-        link('Usuários', 'usuarios', P.USERS_VIEW, P.USERS_MANAGE),
-        link('Permissões', 'permissoes', P.ROLES_VIEW, P.ROLES_MANAGE),
-      ],
-    },
+  const modules = [
+    {...link("Calendário","calendario",P.CALENDAR_VIEW,P.CALENDAR_MANAGE), to:"/interno/calendario", icon:CalendarDays},
+    {...link("Pipeline","crm",P.CRM_VIEW,P.CRM_MANAGE), to:"/interno/crm", icon:Columns3},
+    {...link("Conversas","inbox",P.INBOX_VIEW,P.INBOX_MANAGE), to:"/interno/inbox", icon:MessageCircle},
+    {...link("Imóveis","catalogo",P.CATALOG_VIEW,P.CATALOG_MANAGE,P.CATALOG_PUBLISH), to:"/interno/catalogo", icon:House},
+    {...link("Condomínios","condominios",P.CONDO_VIEW,P.CONDO_MANAGE), to:"/interno/condominios", icon:Building2},
+    auth.hasPermission(P.SALESBOT_VIEW)||auth.hasPermission(P.SALESBOT_MANAGE)
+      ? {...link("Automações","salesbot",P.SALESBOT_VIEW,P.SALESBOT_MANAGE), to:"/interno/salesbot", icon:Bot}
+      : {...link("Automações","automatize",P.AUTOMATIONS_VIEW,P.AUTOMATIONS_MANAGE), to:"/interno/automatize", icon:Workflow},
+    {...link("Públicos","publicos",P.CRM_VIEW,P.CRM_MANAGE), to:"/interno/publicos", icon:Target},
+    {...link("Configurar","configuracoes"), to:"/interno/configuracoes", icon:Settings2},
   ];
+  const collapsible = true;
+  return <div className="hp-console"><div className="internal-main">
+    {["/interno/automatize","/interno/salesbot","/interno/execucoes"].includes(path) && <nav aria-label="Automações" className="hp-mode">{modules[5].allowed && <AppLink href="/interno/salesbot"><Bot size={16}/> Salesbot</AppLink>}{[P.AUTOMATIONS_VIEW,P.AUTOMATIONS_MANAGE].some(auth.hasPermission) && <AppLink href="/interno/automatize"><Workflow size={16}/> Gatilhos</AppLink>}<AppLink href="/interno/execucoes"><History size={16}/> Execuções</AppLink></nav>}
+    {["/interno/configuracoes","/interno/usuarios","/interno/integracoes","/interno/permissoes"].includes(path) && <nav className="hp-mode" aria-label="Conta"><AppLink href="/interno/configuracoes">Configurações</AppLink><button type="button" onClick={logout}><LogOut size={16}/> Sair</button></nav>}
+    {children}</div>
+    <Dock key={path} path={path} modules={modules} collapsible={collapsible} />
+    {auth.user && (auth.hasPermission(P.CALENDAR_VIEW) || auth.hasPermission(P.CALENDAR_MANAGE)) && <CalendarNoticePopup key={auth.user.id} userId={auth.user.id}/>}
+    <NotificationCenter />
+  </div>;
+}
+function Dock({path,collapsible,modules}:{path:string;collapsible:boolean;modules:{label:string;to:string;icon:typeof Bot;allowed:boolean}[]}) {
+  const [expanded, setExpanded] = useState(!collapsible);
+  const label = expanded ? "Recolher menu inferior" : "Mostrar menu inferior";
+  const positions = [1, 2, 3, 4, 6, 7, 8, 9];
   return (
-    <div className="hp-workspace" data-compact={collapsed}>
-      <button
-        ref={mobileTrigger}
-        type="button"
-        className="hp-mobile"
-        aria-expanded={mobileOpen}
-        aria-controls={navId}
-        onClick={() => setMobileOpen(true)}
-      >
-        ☰ Menu
+    <>
+
+    {collapsible && (
+      <button type="button" className="hp-dock-toggle" aria-label={label} title={label}
+        aria-expanded={expanded} aria-controls="hp-main-dock" onClick={() => setExpanded(open => !open)}>
+        {expanded ? <ChevronDown size={20} /> : <Menu size={20} />}
       </button>
-      {mobileOpen && <div className="hp-shade" onClick={() => setMobileOpen(false)} />}
-      <aside
-        id={navId}
-        ref={asideRef}
-        aria-label="Menu Hárpia"
-        data-open={mobileOpen}
-        role={mobileOpen ? 'dialog' : undefined}
-        aria-modal={mobileOpen || undefined}
-      >
-        <div className="hp-brand">
-          <img src="/assets/brand/harpia-original-white.png" alt="Hárpia" />
-          <strong>Hárpia Patrimonial</strong>
-          <button className="hp-mobile" onClick={() => setMobileOpen(false)} aria-label="Fechar menu">
-            ×
-          </button>
-        </div>
-        <button
-          className="hp-resize"
-          onClick={toggleCollapsed}
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
-        >
-          {collapsed ? '»' : '‹ Recolher menu'}
-        </button>
-        <nav aria-label="Módulos">
-          {groups.map(({ label, items }, index) => {
-            const links = items.filter((i) => i.allowed);
-            if (!links.length) return null;
-            const active = links.some((i) => i.href === currentPath);
-            const open = openGroups[label] ?? (active || index === 0);
-            const id = navId + '-' + index;
-            return (
-              <section key={label}>
-                <button
-                  aria-controls={id}
-                  aria-expanded={open}
-                  title={label}
-                  onClick={() => {
-                    const expand = collapsed && !mobileOpen;
-                    if (expand) toggleCollapsed();
-                    setOpenGroups((prev) => ({ ...prev, [label]: expand || !open }));
-                  }}
-                >
-                  <span>{label}</span>
-                  <b aria-hidden="true">{label[0]}</b>
-                </button>
-                <div id={id} hidden={!open}>
-                  {links.map((item) => (
-                    <AppLink
-                      key={item.href}
-                      href={item.href}
-                      title={item.label}
-                      aria-current={currentPath === item.href ? 'page' : undefined}
-                      onClick={() => setMobileOpen(false)}
-                    >
-                      {item.label}
-                    </AppLink>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </nav>
-        <footer>
-          <span>{auth.profile?.full_name || auth.user?.email}</span>
-          <button onClick={logout}>Sair</button>
-        </footer>
-      </aside>
-      <main className="internal-main">{children}</main>
-      <NotificationCenter />
-    </div>
+    )}
+    <nav id="hp-main-dock" hidden={!expanded} className="hp-dock" aria-label="Navegação principal">
+      <div className="hp-dock-items">
+        {modules.map(({ label, to, icon: Icon, allowed }, index) => allowed && (
+          <AppLink key={to} href={to} style={{ gridColumn: positions[index] }} title={label} aria-label={label}
+            aria-current={path === to || (to === "/interno/salesbot" && ["/interno/automatize", "/interno/execucoes"].includes(path)) || (to === "/interno/configuracoes" && ["/interno/usuarios","/interno/integracoes","/interno/permissoes"].includes(path)) ? "page" : undefined}>
+            <Icon size={19} aria-hidden="true" /><span>{label}</span>
+          </AppLink>
+        ))}
+        <AppLink href="/interno" className="hp-dock-brand" aria-label="Hárpia Patrimonial, Dashboard" title="Dashboard" aria-current={path === "/interno" ? "page" : undefined}>
+          <img src="/assets/brand/harpia-original-white.png" alt="" />
+        </AppLink>
+      </div>
+    </nav>
+    </>
   );
 }

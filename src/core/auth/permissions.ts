@@ -6,6 +6,8 @@ export const PERMISSIONS = {
   ROLES_MANAGE: 'roles.manage',
   SETTINGS_VIEW: 'settings.view',
   SETTINGS_MANAGE: 'settings.manage',
+  CONDO_VIEW: 'condominiums.view',
+  CONDO_MANAGE: 'condominiums.manage',
   CATALOG_VIEW: 'catalog.view',
   CATALOG_MANAGE: 'catalog.manage',
   CATALOG_PUBLISH: 'catalog.publish',

@@ -1,0 +1,17 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' source(none);
+@source './CalendarWorkspace.tsx';
+@source './events.ts';
+@theme {
+  --color-primary: #174c3a;
+  --color-primary-foreground:#fff;
+  --color-background:#f6f5ef;
+  --color-foreground:#152e25;
+  --color-card:#fff;
+  --color-success:#22745e;
+  --color-warning:#9a6017;
+  --color-muted:#efeee8;
+  --color-muted-foreground:#56655c;
+  --color-border:#dfdfd6;
+  --color-destructive:#a43330;
+}

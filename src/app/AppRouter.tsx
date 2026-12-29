@@ -1,3 +1,6 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Condominiums } from '../features/condominiums/Condominiums';
 import { ClientRoute, InternalRoute } from '../core/auth/guards';
 import { PERMISSIONS } from '../core/auth/permissions';
 import { Navigate, useAppRouter } from '../core/router/router';
@@ -23,6 +26,11 @@ import {
   IntegratedSalesBot,
   IntegratedSettings,
 } from './IntegratedInternalModules';
+
+function CondoView() {
+  const [client] = useState(() => new QueryClient({defaultOptions:{queries:{retry:1}}}));
+  return <QueryClientProvider client={client}><Condominiums /></QueryClientProvider>;
+}
 
 export function AppRouter() {
   const { pathname: rawPathname } = useAppRouter();
@@ -63,7 +71,11 @@ export function AppRouter() {
     let permission: string | undefined = PERMISSIONS.DASHBOARD_VIEW;
     let permissions: string[] | undefined;
 
-    if (pathname === '/interno/catalogo') {
+    if (pathname === '/interno/condominios') {
+      page = <CondoView />;
+      permission = undefined;
+      permissions = [PERMISSIONS.CONDO_VIEW, PERMISSIONS.CONDO_MANAGE];
+    } else if (pathname === '/interno/catalogo') {
       page = <IntegratedCatalog />;
       permission = undefined;
       permissions = [PERMISSIONS.CATALOG_VIEW, PERMISSIONS.CATALOG_MANAGE, PERMISSIONS.CATALOG_PUBLISH];

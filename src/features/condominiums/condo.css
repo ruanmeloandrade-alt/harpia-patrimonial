@@ -1,0 +1,30 @@
+.hp-condo{margin:auto;max-width:1280px;padding:clamp(16px,4vw,52px);font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.hp-condo :is(h1,h2,p){margin:0}
+.hp-condo h1{font:500 clamp(30px,4vw,50px)/1.13 Georgia,serif;letter-spacing:-.04em}
+.hp-condo h2{font-size:22px}
+.hp-condo header,.hc-row,.hc-bar,.hp-condo button,.hp-condo>a,.hc-card small,.hc-over{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hp-condo header,.hc-bar{justify-content:space-between}
+.hc-over{font-size:10px;letter-spacing:.18em;font-weight:bold;color:#9b7940;margin-bottom:10px}
+.hc-bar{margin:26px 0 18px}
+.hp-condo button,.hp-condo :is(input:not([type=checkbox]),textarea,select){border:1px solid var(--line);border-radius:10px;background:var(--card,#fff);color:var(--ink);padding:11px 14px;min-height:42px;font:inherit;max-width:100%;min-width:0}
+.hp-condo button{cursor:pointer;font-weight:600;justify-content:center}
+.hp-condo button:hover,.hp-condo .hc-card:hover{border-color:#b5985d}
+.hp-condo button:disabled{opacity:.6}
+.hp-condo button.hc-go,.hp-condo button[aria-pressed=true]{color:white;background:#15392e}
+.hp-condo a{text-decoration:none;color:inherit}
+.hp-condo>a{margin:22px 0}
+.hp-condo label.hc-row{flex-wrap:nowrap;max-width:100%}
+.hp-condo input[type=search]{width:min(28rem,72vw)}
+.hc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:16px}
+.hc-card,.hc-line,.hc-empty{display:grid;gap:10px;background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:22px}
+.hc-card strong{font-size:19px}
+.hc-card span,.hc-card small,.hc-empty,.hc-line p{color:var(--muted);font-size:14px;white-space:pre-wrap}
+.hc-line{grid-template-columns:1.6fr 1fr 1fr auto;align-items:center;margin-top:10px;padding:14px 18px}
+.hc-empty{text-align:center;padding:50px 12px;margin-top:18px!important}
+.hp-condo dialog{max-height:90dvh;background:var(--paper,#f9f8f4);color:var(--ink);width:min(94vw,520px);border:0;box-shadow:0 20px 60px #1114;border-radius:20px;padding:24px;margin:auto}
+.hp-condo dialog::backdrop{background:#10211994;backdrop-filter:blur(4px)}
+.hp-condo form,.hp-condo label:not(.hc-row){display:grid;gap:6px}
+.hp-condo form{gap:14px}
+.hp-condo label{font-weight:500}
+.hp-condo [role=alert]{color:#a3432d}
+@media(max-width:660px){.hc-line{grid-template-columns:1fr}.hp-condo label{font-size:16px}.hp-condo button{padding:10px}.hp-condo .hc-over{margin-top:12px}}

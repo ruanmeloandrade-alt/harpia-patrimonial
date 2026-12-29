@@ -1,3 +1,6 @@
+import {requireSupabase} from '../../core/supabase/client';
+const metrics = [["area_m2","Área (m²)"],["dormitorios","Dormitórios"],["suites","Suítes"],["banheiros","Banheiros"],["vagas","Vagas"],["iptu_mensal","IPTU mensal"],["condominio_mensal","Condomínio mensal"]] as const;
+const legacyCodes = ['BOT-EASY-95','BOT-EASY-147','BAR-ORYGEM-151'];
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from 'react';
 import { CATALOG_CHANGED_EVENT, LocalCatalogRepository, type CatalogRepository } from './catalogRepository';
 import type { CatalogMediaStorage } from './catalogMediaStorage';
@@ -34,7 +37,10 @@ interface CatalogFormState {
   tags: string;
 }
 
+
 interface ProductFormState {
+  city:string;neighborhood:string;address:string;condominium:string;purpose:'sale'|'rent';details:string;
+  itemType:CatalogItem['itemType'];metrics:Record<string,string>;
   catalogId: string | null;
   code: string;
   name: string;
@@ -64,6 +70,7 @@ const emptyCatalogForm = (): CatalogFormState => ({
 });
 
 const emptyProductForm = (catalogId: string | null): ProductFormState => ({
+  city:'',neighborhood:'',address:'',condominium:'',purpose:'sale',details:'',metrics:{},itemType:'property',
   catalogId,
   code: '',
   name: '',
@@ -130,6 +137,11 @@ function mediaFromForm(
 
 function productFormFromItem(item: CatalogItem): ProductFormState {
   return {
+
+    city:item.location.city,neighborhood:item.location.neighborhood,address:item.location.address||'',condominium:item.location.condominium||'',
+    purpose:item.purpose,itemType:item.itemType,
+    details:item.features.filter(x=>!x.startsWith('@')).join('\n'),
+    metrics:Object.fromEntries(metrics.map(([k])=>[k,item.features.find(x=>x.startsWith('@'+k+':'))?.split(':')[1]||''])),
     catalogId: item.catalogId,
     code: item.code,
     name: item.name,
@@ -149,27 +161,29 @@ function draftFromProductForm(
   form: ProductFormState,
   existingMedia: CatalogMedia[] = [],
   pendingStoragePaths: Map<string, string> = new Map(),
+  current?: CatalogItem,
 ): CatalogItemDraft {
   return {
     catalogId: form.catalogId,
     code: form.code,
     name: form.name,
-    itemType: 'product',
-    kind: 'standalone',
-    purpose: 'sale',
+    itemType: form.itemType,
+    kind: current?.kind??'standalone', parentId:current?.parentId, typology:current?.typology,
+    purpose: form.purpose,
     description: form.description.trim(),
-    location: { city: '', neighborhood: '' },
+    location: { city:form.city.trim(),neighborhood:form.neighborhood.trim(),address:form.address.trim(),condominium:form.condominium.trim() },
     price: form.price.trim() === '' ? null : Number(form.price),
     discountType: form.discountType || undefined,
     discountValue: form.discountType && form.discountValue.trim() !== ''
       ? Number(form.discountValue)
       : undefined,
     tags: splitList(form.tags),
-    isLaunch: false,
-    features: [],
-    lifestyleTags: [],
-    developer: undefined,
-    media: mediaFromForm(form, existingMedia, pendingStoragePaths),
+    isLaunch: current?.isLaunch??false,
+    features: [...form.details.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),
+      ...(current?.features??[]).filter(x=>x.startsWith('@')&&!metrics.some(([k])=>x.startsWith('@'+k+':'))),
+      ...metrics.flatMap(([k])=>form.metrics[k]?.trim()?['@'+k+':'+form.metrics[k].trim()]:[])],
+    lifestyleTags:current?.lifestyleTags??[],developer:current?.developer,
+    media: [...mediaFromForm(form, existingMedia, pendingStoragePaths), ...existingMedia.filter(m=>m.type==='floorplan')],
   };
 }
 
@@ -220,7 +234,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
       setCatalogs(nextCatalogs);
       setItems(nextItems);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar os produtos.');
+      setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar os imóveis.');
     } finally {
       setLoading(false);
     }
@@ -260,7 +274,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
   if (!canRead) {
     return (
       <section className="f03-shell f03-access-denied">
-        <p className="f03-kicker">Produtos</p>
+        <p className="f03-kicker">Imóveis</p>
         <h1>Acesso restrito</h1>
         <p>É necessária uma permissão de catálogo para consultar este módulo.</p>
       </section>
@@ -380,6 +394,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
       },
       current?.media ?? [],
       pendingStoragePaths,
+      current,
     );
     const draftUrls = new Set(draft.media.map((media) => media.url));
     const unusedPendingUploads = pendingUploads.filter(
@@ -407,7 +422,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
       }
       await cleanupUploads([...unusedPendingUploads, ...removedStoredMedia]);
       resetProductForm();
-    }, editingProductId ? 'Produto atualizado.' : 'Produto criado.');
+    }, editingProductId ? 'Imóvel atualizado.' : 'Imóvel criado.');
   };
 
   const startProductInsideCatalog = () => {
@@ -445,7 +460,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
     if (!window.confirm(`Excluir "${item.name}"?`)) return;
     await runAction(
       () => productRepository.remove(item.id),
-      'Produto excluído da operação ativa.',
+      'Imóvel excluído da operação ativa.',
     );
   };
 
@@ -500,13 +515,13 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
     <form className="f03-card f03-form" onSubmit={submitProduct}>
       <div className="f03-card-heading">
         <div>
-          <p className="f03-kicker">{editingProductId ? 'Edição' : 'Novo produto'}</p>
+          <p className="f03-kicker">{editingProductId ? 'Edição' : 'Novo imóvel'}</p>
           <h2>
             {editingProductId
-              ? 'Editar produto'
+              ? 'Editar imóvel'
               : workspaceMode === 'standalone'
-                ? 'Novo produto avulso'
-                : `Novo produto em ${selectedCatalog?.name ?? 'catálogo'}`}
+                ? 'Novo imóvel avulso'
+                : `Novo imóvel em ${selectedCatalog?.name ?? 'catálogo'}`}
           </h2>
         </div>
       </div>
@@ -515,6 +530,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
         <label>
           Código
           <input
+            readOnly={!!editingProductId && legacyCodes.includes(productForm.code)}
             value={productForm.code}
             onChange={(event) => setProductForm({ ...productForm, code: event.target.value })}
             required
@@ -528,6 +544,14 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
             required
           />
         </label>
+        {productForm.itemType==='property'&&<>
+        <label>Finalidade<select value={productForm.purpose} onChange={e=>setProductForm({...productForm,purpose:e.target.value as CatalogItem["purpose"]})}><option value="sale">Venda</option><option value="rent">Locação</option></select></label>
+        <label>Cidade<input required value={productForm.city} onChange={e=>setProductForm({...productForm,city:e.target.value})}/></label>
+        <label>Bairro<input  value={productForm.neighborhood} onChange={e=>setProductForm({...productForm,neighborhood:e.target.value})}/></label>
+        <label>Condomínio<input  value={productForm.condominium} onChange={e=>setProductForm({...productForm,condominium:e.target.value})}/></label>
+        <label>Endereço<input  value={productForm.address} onChange={e=>setProductForm({...productForm,address:e.target.value})}/></label>
+        {metrics.map(([key,label])=><label key={key}>{label}<input type="number" min="0" step={["area_m2","iptu_mensal","condominio_mensal"].includes(key)?"0.01":"1"} value={productForm.metrics[key]??""} onChange={e=>setProductForm({...productForm,metrics:{...productForm.metrics,[key]:e.target.value}})}/></label>)}
+        <label>Características, uma por linha<textarea rows={4} value={productForm.details} onChange={e=>setProductForm({...productForm,details:e.target.value})}/></label></>}
         <label>
           Preço
           <input
@@ -580,13 +604,13 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
           <input
             type="checkbox"
             checked={productForm.visibleOnSite}
-            disabled={editingProductId ? items.find((item) => item.id === editingProductId)?.status === 'sold' : false}
+            disabled={!access.canPublish || (editingProductId ? items.find((item) => item.id === editingProductId)?.status === 'sold' : false)}
             onChange={(event) => setProductForm({ ...productForm, visibleOnSite: event.target.checked })}
           />
           <span>
             <strong>Visível no site</strong>
             <small style={{ display: 'block' }}>
-              Quando ativado, o produto entra na vitrine pública. Desativado, permanece somente na área interna.
+              Quando ativado, o imóvel entra na vitrine pública. Desativado, permanece somente na área interna.
             </small>
           </span>
         </label>
@@ -598,12 +622,12 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
           rows={6}
           value={productForm.description}
           onChange={(event) => setProductForm({ ...productForm, description: event.target.value })}
-          placeholder="Apresente o produto com todas as informações que o cliente final precisa ver."
+          placeholder="Apresente o imóvel com todas as informações que o cliente final precisa ver."
         />
       </label>
 
       <div className="f03-media-box">
-        <strong>Fotos e vídeos do produto</strong>
+        <strong>Fotos e vídeos do imóvel</strong>
 
         {mediaStorage ? (
           <>
@@ -622,7 +646,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
               <div className="f03-item-list">
                 {splitList(productForm.imageUrls).map((url) => (
                   <article className="f03-card f03-item" key={url}>
-                    <img src={url} alt="Foto do produto" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 10 }} />
+                    <img src={url} alt="Foto do imóvel" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 10 }} />
                     <div className="f03-actions">
                       <button
                         type="button"
@@ -697,7 +721,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
           type="submit"
           disabled={busy || uploadingType !== null}
         >
-          {editingProductId ? 'Salvar alterações' : 'Salvar produto'}
+          {editingProductId ? 'Salvar alterações' : 'Salvar imóvel'}
         </button>
         <button
           className="f03-button f03-button-ghost"
@@ -714,7 +738,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
     <>
       <div className="f03-toolbar">
         <input
-          placeholder="Buscar por produto, código ou tag"
+          placeholder="Buscar por imóvel, código ou tag"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
@@ -728,14 +752,14 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
       </div>
 
       {loading ? (
-        <div className="f03-empty">Carregando produtos...</div>
+        <div className="f03-empty">Carregando imóveis...</div>
       ) : visibleItems.length === 0 ? (
         <div className="f03-empty">
-          <h3>Nenhum produto encontrado</h3>
+          <h3>Nenhum imóvel encontrado</h3>
           <p>
             {workspaceMode === 'standalone'
-              ? 'Crie um produto avulso.'
-              : 'Crie o primeiro produto dentro deste catálogo.'}
+              ? 'Crie um imóvel avulso.'
+              : 'Crie o primeiro imóvel dentro deste catálogo.'}
           </p>
         </div>
       ) : (
@@ -835,7 +859,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
           </div>
           <div className="f03-header-metric">
             <strong>{contextItems.length}</strong>
-            <span>produtos neste catálogo</span>
+            <span>imóveis neste catálogo</span>
           </div>
         </header>
 
@@ -845,9 +869,9 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
         <section className="f03-card f03-section-card">
           <div className="f03-card-heading">
             <div>
-              <p className="f03-kicker">Produtos do catálogo</p>
+              <p className="f03-kicker">Imóveis do catálogo</p>
               <h2>{selectedCatalog.name}</h2>
-              <p>Cadastre, edite e organize os produtos deste catálogo.</p>
+              <p>Cadastre, edite e organize os imóveis deste catálogo.</p>
             </div>
             {access.canManage && !showProductForm && (
               <button
@@ -855,7 +879,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
                 className="f03-button f03-button-primary"
                 onClick={startProductInsideCatalog}
               >
-                Novo produto
+                Novo imóvel
               </button>
             )}
           </div>
@@ -879,13 +903,13 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
             <button className="f03-button f03-button-ghost" type="button" onClick={() => void goRoot()}>
               Voltar para catálogos
             </button>
-            <p className="f03-kicker">Produtos</p>
-            <h1>Produtos avulsos</h1>
-            <p>Produtos que não pertencem a nenhum catálogo.</p>
+            <p className="f03-kicker">Imóveis</p>
+            <h1>Imóveis avulsos</h1>
+            <p>Imóveis que não pertencem a nenhum catálogo.</p>
           </div>
           <div className="f03-header-metric">
             <strong>{contextItems.length}</strong>
-            <span>produtos avulsos</span>
+            <span>imóveis avulsos</span>
           </div>
         </header>
 
@@ -896,8 +920,8 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
           <div className="f03-card-heading">
             <div>
               <p className="f03-kicker">Sem catálogo</p>
-              <h2>Produtos avulsos</h2>
-              <p>Cadastre produtos independentes sem vinculá-los a um catálogo.</p>
+              <h2>Imóveis avulsos</h2>
+              <p>Cadastre imóveis independentes sem vinculá-los a um catálogo.</p>
             </div>
             {access.canManage && !showProductForm && (
               <button
@@ -909,7 +933,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
                   setShowProductForm(true);
                 }}
               >
-                Novo produto avulso
+                Novo imóvel avulso
               </button>
             )}
           </div>
@@ -932,7 +956,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
   ) : catalogs.length === 0 ? (
     <div className="f03-card f03-empty">
       <h3>Nenhum catálogo criado</h3>
-      <p>Crie o primeiro catálogo ou use Produto avulso.</p>
+      <p>Crie o primeiro catálogo ou use Imóvel avulso.</p>
     </div>
   ) : (
     <div className="f03-item-list">
@@ -978,7 +1002,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
         <article className="f03-card f03-item">
           <div className="f03-item-top">
             <div>
-              <h3>Produtos avulsos</h3>
+              <h3>Imóveis avulsos</h3>
               <p>Itens que não pertencem a nenhum catálogo.</p>
             </div>
             <strong>{standaloneCount}</strong>
@@ -989,7 +1013,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
               className="f03-button f03-button-ghost"
               onClick={() => void openStandalone()}
             >
-              Abrir produtos avulsos
+              Abrir imóveis avulsos
             </button>
           </div>
         </article>
@@ -1002,8 +1026,8 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
       <header className="f03-header">
         <div>
           <p className="f03-kicker">Operação comercial</p>
-          <h1>Produtos</h1>
-          <p>Abra um catálogo para gerenciar os produtos que pertencem a ele.</p>
+          <h1>Imóveis</h1>
+          <p>Abra um catálogo para gerenciar os imóveis que pertencem a ele.</p>
         </div>
         <div className="f03-header-metric">
           <strong>{catalogs.length}</strong>
@@ -1014,12 +1038,21 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
       {error && <div className="f03-alert f03-alert-error">{error}</div>}
       {notice && <div className="f03-alert f03-alert-success">{notice}</div>}
 
+      {!loading&&!error&&access.canManage&&access.canPublish&&legacyCodes.some(code=>!items.some(x=>x.code===code))&&(
+        <section className="f03-card f03-section-card"><h2>Imóveis já publicados no site</h2>
+          <p>Incorpore ao catálogo os imóveis de Botafogo e da Barra da Tijuca mantendo os códigos, preços e fotos. Os cadastros existentes serão preservados.</p>
+          <button type="button" className="f03-button f03-button-primary" disabled={busy} onClick={()=>void runAction(async()=>{
+           const {error}=await (requireSupabase() as any).rpc("harpia_import_published_properties");
+           if(error)throw new Error("Não foi possível incorporar os imóveis. Nenhum cadastro foi substituído.");
+           setWorkspaceMode("standalone");
+          },"Imóveis conferidos no catálogo.")}>Incorporar imóveis publicados</button>
+        </section>)}
       <section className="f03-card f03-section-card">
         <div className="f03-card-heading">
           <div>
-            <p className="f03-kicker">Catálogos de produtos</p>
+            <p className="f03-kicker">Catálogos de imóveis</p>
             <h2>Catálogos</h2>
-            <p>Crie e abra um catálogo para cadastrar os produtos dentro dele.</p>
+            <p>Crie e abra um catálogo para cadastrar os imóveis dentro dele.</p>
           </div>
           {access.canManage && (
             <div className="f03-actions">
@@ -1035,7 +1068,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
                 className="f03-button f03-button-ghost"
                 onClick={() => void openStandalone()}
               >
-                Produto avulso
+                Imóvel avulso
               </button>
             </div>
           )}
@@ -1057,7 +1090,7 @@ export function CatalogAdminPage({ access, repository, mediaStorage }: CatalogAd
                 <input
                   value={catalogForm.name}
                   onChange={(event) => setCatalogForm({ ...catalogForm, name: event.target.value })}
-                  placeholder="Ex.: Planos, Serviços, Linha Premium"
+                  placeholder="Ex.: Apartamentos, Lançamentos, Casas"
                   required
                 />
               </label>

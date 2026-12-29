@@ -80,6 +80,7 @@ const validationTypes = [
   ['email', 'E-mail'],
   ['phone', 'Telefone'],
   ['exact_text', 'Palavra específica'],
+  ['igual-lista', 'É uma das opções'], ['contem-lista','Contém uma das opções'], ['resposta-igual','Resposta equivalente'],
   ['letter', 'Letra específica'],
   ['regex', 'Expressão regular'],
   ['length', 'Quantidade de caracteres'],
@@ -582,7 +583,8 @@ function InlineEditor({
     const validationType = textValue('validationType') || 'email';
     return <div className="sb-inline-grid sb-inline-grid--2">
       <label>Validar<select value={validationType} onChange={(event) => patch({ validationType: event.target.value })}>{validationTypes.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      {['exact_number','exact_text','letter','regex','length','not_equals','contains','not_contains'].includes(validationType) ? <label>Valor esperado<input defaultValue={textValue('value')} onBlur={(event) => { if (event.currentTarget.value !== textValue('value')) patch({ value: event.currentTarget.value }); }}/></label> : null}
+      {['igual-lista','contem-lista'].includes(validationType)&&<label>Opções, uma por linha<textarea defaultValue={textValue('value')} onBlur={event=>patch({value:event.currentTarget.value})}/></label>}
+      {['resposta-igual','exact_number','exact_text','letter','regex','length','not_equals','contains','not_contains'].includes(validationType) ? <label>Valor esperado<input defaultValue={textValue('value')} onBlur={(event) => { if (event.currentTarget.value !== textValue('value')) patch({ value: event.currentTarget.value }); }}/></label> : null}
       {validationType === 'range' ? <><label>Mínimo<input type="number" defaultValue={textValue('min')} onBlur={(event) => patch({ min: event.currentTarget.value })}/></label><label>Máximo<input type="number" defaultValue={textValue('max')} onBlur={(event) => patch({ max: event.currentTarget.value })}/></label></> : null}
     </div>;
   }

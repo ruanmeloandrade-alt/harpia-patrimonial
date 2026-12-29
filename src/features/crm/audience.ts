@@ -1,4 +1,4 @@
-// Filtros da Slim 6e500d0 (slim-audience.core) aplicados ao estado autorizado da Hárpia.
+import { audienceMatches as matches, fieldDisplay } from '../../core/workspace/crm';
 import type { CrmState, Lead } from './domain';
 import { manualContactPhone } from './manualContactPhone';
 
@@ -24,40 +24,25 @@ const text = (v: unknown) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 export function audienceMatches(lead: Lead, f: Filters, tasks: CrmState['tasks'], now: number) {
-  if (
-    (f.pipeline && lead.pipelineId !== f.pipeline) ||
-    (f.stage && lead.stageId !== f.stage) ||
-    (f.source && lead.source !== f.source) ||
-    (f.owner && lead.assigneeId !== f.owner)
-  )
-    return false;
-  if (f.tag && !lead.tagIds.includes(f.tag)) return false;
-  if ((f.contact === 'email' && !text(lead.email)) || (f.contact === 'phone' && !text(lead.whatsapp)))
-    return false;
-  if (
-    text(f.search) &&
-    ![lead.name, lead.email, lead.whatsapp, lead.interest?.label].some((v) =>
-      text(v).includes(text(f.search)),
-    )
-  )
-    return false;
-  if (f.field) {
-    const value = lead.customFields[f.field];
-    if (!text(value) || !text(value).includes(text(f.value))) return false;
-  }
-  const created = Date.parse(lead.createdAt);
-  if ((f.from || f.to) && !Number.isFinite(created)) return false;
-  if (f.from && created < Date.parse(f.from + 'T00:00:00')) return false;
-  if (f.to && created > Date.parse(f.to + 'T23:59:59.999')) return false;
-  if (f.task === 'none' && tasks.length) return false;
-  if (f.task === 'open' && !tasks.some((t) => t.status === 'pending')) return false;
-  if (f.task === 'done' && !tasks.some((t) => t.status === 'done')) return false;
-  if (
-    f.task === 'overdue' &&
-    !tasks.some((t) => t.status === 'pending' && t.dueAt && Date.parse(t.dueAt) < now)
-  )
-    return false;
-  return true;
+  const filters = {
+    pipelineIds:f.pipeline?[f.pipeline]:[], stageIds:f.stage?[f.stage]:[],
+    sourceIds:f.source?[f.source]:[], responsibleIds:f.owner?[f.owner]:[],
+    tagsAll:f.tag?[f.tag]:[], hasPhone:f.contact==='phone'?true:undefined,
+    hasEmail:f.contact==='email'?true:undefined,
+    taskState:({none:'none',open:'has_open',done:'has_completed',overdue:'has_overdue'} as Record<string,string>)[f.task],
+    createdFrom:f.from?f.from+'T00:00:00':undefined, createdTo:f.to?f.to+'T23:59:59.999':undefined,
+    customFields:f.field?[{fieldId:f.field,op:f.value?'contains':'exists',value:text(f.value)}]:[]
+  };
+  if(text(f.search)&&![lead.name,lead.email,lead.whatsapp,lead.interest?.label].some(v=>text(v).includes(text(f.search))))return false;
+  if([f.from,f.to].some(d=>d&&!Number.isFinite(Date.parse(d))))return false;
+  return matches({
+    id:lead.id,name:lead.name,phone:lead.whatsapp??null,email:lead.email??null,
+    status:'active',pipeline_id:lead.pipelineId,stage_id:lead.stageId,crm_source_id:lead.source,
+    responsible_id:lead.assigneeId,created_at:lead.createdAt,updated_at:lead.updatedAt,tags:lead.tagIds
+  },filters,{
+    tasks:new Map([[lead.id,tasks.map(t=>({end_at:t.dueAt,status:t.status==='done'?'concluida':t.status==='pending'?'pendente':t.status}))]]),
+    fields:new Map([[lead.id,new Map(Object.entries(lead.customFields).map(([k,v])=>[k,text(fieldDisplay(v))]))]])
+  },now);
 }
 export function previewAudience(state: CrmState, f: Filters, now = Date.now()) {
   const tasks = new Map<string, CrmState['tasks']>();

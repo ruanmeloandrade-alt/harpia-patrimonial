@@ -1,20 +1,6 @@
 // Adaptado da Slim 6e500d0 para os identificadores e contratos de entrega da Hárpia.
 import type { InboxMessage, InboxConversation } from './domain';
-export type ConversationAutomation = { botActive: boolean };
-export type ConversationIndicator = { kind: 'unread' | 'unanswered' | 'bot'; color: string; label: string };
-export function conversationIndicator(input: {
-  lastMessageFrom?: string;
-  unreadCount?: number;
-  opened?: boolean;
-  automation?: ConversationAutomation;
-}): ConversationIndicator | null {
-  if (input.automation?.botActive)
-    return { kind: 'bot', color: '#000080', label: 'SalesBot ativo nesta conversa' };
-  if (input.lastMessageFrom !== 'them') return null;
-  if (!input.opened && (input.unreadCount ?? 0) > 0)
-    return { kind: 'unread', color: '#f59e0b', label: 'Mensagem ainda não lida' };
-  return { kind: 'unanswered', color: '#ef4444', label: 'Aguardando resposta' };
-}
+export {conversationIndicator, type ConversationAutomation, type ConversationIndicator} from '../../core/workspace/crm';
 export const ACTIVE_INBOX_BOT_STATES = [
   'queued',
   'pending',
