@@ -58,7 +58,7 @@ export function AudienceWorkspace({
   return (
     <section className="hp-board hp-activity hp-audience">
       <header>
-        <h1>Públicos</h1>
+        <h1>Públicos</h1><AppLink href="/interno/clientes">Clientes</AppLink>
         <button
           onClick={() => {
             change(emptyFilters);

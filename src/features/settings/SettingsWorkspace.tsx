@@ -377,7 +377,7 @@ export function SettingsWorkspace({ initialTab = 'preferences' }: SettingsWorksp
       {error ? <div className="alert alert-error">{error}</div> : null}
       {notice ? <div className="alert alert-success">{notice}</div> : null}
 
-      {activeTab === 'general' && canViewSettings && <CoreSettingsPage embedded />}
+      {activeTab === 'general' && canViewSettings && <><a href="/tutoriais">Tutoriais</a><CoreSettingsPage embedded /></>}
 
       {activeTab === 'preferences' && (
         <form className="panel settings-section" onSubmit={submitPreferences}>

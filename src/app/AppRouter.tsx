@@ -11,6 +11,7 @@ import { ResetPasswordPage } from '../features/auth/ResetPasswordPage';
 import { matchesFront02PublicRoute } from '../features/public-site';
 import { FullPageState } from '../shared/components/FullPageState';
 import { InternalShell } from '../shared/components/InternalShell';
+import { TutorialsPage } from '../features/tutorials/TutorialsPage';
 import { IntegratedPublicExperience } from './IntegratedPublicExperience';
 import { ingestPublicLead } from './integrations/publicLeadIngest';
 import {
@@ -22,10 +23,16 @@ import {
   IntegratedExecutionLogs,
   IntegratedInbox,
   IntegratedMarketing,
+  IntegratedClients,
   IntegratedAudience,
   IntegratedSalesBot,
   IntegratedSettings,
 } from './IntegratedInternalModules';
+
+function TutorialsView() {
+  const [client]=useState(()=>new QueryClient({defaultOptions:{queries:{retry:1}}}));
+  return <QueryClientProvider client={client}><TutorialsPage /></QueryClientProvider>;
+}
 
 function CondoView() {
   const [client] = useState(() => new QueryClient({defaultOptions:{queries:{retry:1}}}));
@@ -79,6 +86,13 @@ export function AppRouter() {
       page = <IntegratedCatalog />;
       permission = undefined;
       permissions = [PERMISSIONS.CATALOG_VIEW, PERMISSIONS.CATALOG_MANAGE, PERMISSIONS.CATALOG_PUBLISH];
+    } else if (pathname === '/interno/clientes') {
+      page = <IntegratedClients />;
+      permission = undefined;
+      permissions = [PERMISSIONS.CRM_VIEW, PERMISSIONS.CRM_MANAGE];
+    } else if (pathname === '/interno/tutoriais') {
+      page = <TutorialsView />;
+      permission = undefined;
     } else if (pathname === '/interno/publicos') {
       page = <IntegratedAudience />;
       permission = undefined;

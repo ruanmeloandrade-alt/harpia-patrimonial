@@ -6,6 +6,17 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+type TutorialModule={id:string;title:string;position:number;archived:boolean}
+type TutorialLesson=TutorialModule & {module_id:string;video_id:string}
+type TutorialTable<T>={Row:T;Insert:Omit<T,'id'|'archived'>;Update:Partial<T>;Relationships:[]}
+type PropertyRow = {
+ id:string;condo_id:string;unit_id:string;kind:'lease'|'receipt'|'bill'|'transfer'|'maintenance'|'insurance'|'agreement'
+ source_id:string|null;title:string;party:string;owner_name:string;created_at:string
+ due_date:string;end_date:string|null;settled_on:string|null;amount:number;charges:number;split_bp:number;increase_bp:number
+ interest_bp:number;fine_bp:number;fee_bp:number;installments:number;state:string;notes:string;revision:number;archived:boolean
+}
+type PropertyWrite = Omit<PropertyRow,'id'|'created_at'|'revision'>
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -14,6 +25,14 @@ export type Database = {
   }
   public: {
     Tables: {
+      harpia_tutorial_modules: TutorialTable<TutorialModule>
+      harpia_tutorial_lessons: TutorialTable<TutorialLesson>
+      harpia_property_records: {
+        Row: PropertyRow
+        Insert: PropertyWrite
+        Update: Partial<PropertyWrite>
+        Relationships: []
+      }
       ai_brain_config: {
         Row: {
           company_context: string

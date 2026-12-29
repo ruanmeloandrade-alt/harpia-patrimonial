@@ -28,3 +28,5 @@
 .hp-condo label{font-weight:500}
 .hp-condo [role=alert]{color:#a3432d}
 @media(max-width:660px){.hc-line{grid-template-columns:1fr}.hp-condo label{font-size:16px}.hp-condo button{padding:10px}.hp-condo .hc-over{margin-top:12px}}
+
+.hc-admin .hc-grid button{display:grid;justify-content:start;text-align:left;gap:4px;padding:18px}.hc-admin details{margin-top:12px}.hc-admin summary{cursor:pointer}.hc-admin select,.hp-condo dialog :is(input,textarea,select){min-width:0;max-width:100%}.hc-admin dialog label{min-width:0}.hc-admin details button{margin-top:10px}.hc-admin small{line-height:1.5}

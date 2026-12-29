@@ -1,3 +1,4 @@
+import { LeadsPage } from '../features/crm/LeadsPage';
 import { AudienceWorkspace } from '../features/crm/AudienceWorkspace';
 import { ActivityReport } from '../features/dashboard/ActivityReport';
 import type { ReactNode } from 'react';
@@ -82,6 +83,13 @@ export function IntegratedCrm() {
   );
 }
 
+export function IntegratedClients(){
+ const auth=useAuth();
+ const runtime=usePlatformRuntime();
+ return <OperationalGate>{runtime.crmService?<LeadsPage service={runtime.crmService}
+   canManage={auth.hasPermission(PERMISSIONS.CRM_MANAGE)}
+   canInbox={auth.hasPermission(PERMISSIONS.INBOX_VIEW)||auth.hasPermission(PERMISSIONS.INBOX_MANAGE)}/>:<FullPageState title="CRM indisponível"/>}</OperationalGate>
+}
 export function IntegratedAudience() {
   const auth = useAuth();
   const runtime = usePlatformRuntime();

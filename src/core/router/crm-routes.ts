@@ -7,12 +7,15 @@ const routes = new Map<string,string>([
   ['/interno/crm','/crm/funis-de-venda'],
   ['/interno/inbox','/inbox/leads'],
   ['/interno/salesbot','/crm/automacoes'],
+  ['/interno/clientes','/crm/leads'],
+  ['/interno/tutoriais','/tutoriais'],
   ['/interno/publicos','/crm/publicos'],
   ['/interno/configuracoes','/configurar'],
   ['/interno/catalogo','/crm/imoveis'],
   ['/interno/condominios','/crm/condominios']
 ]);
 const aliases=new Map([...routes].map(([a,b])=>[b,a]));
+aliases.set('/inbox','/interno/inbox');
 aliases.set('/auth','/interno/entrar');
 
 export function internalPath(pathname:string) {

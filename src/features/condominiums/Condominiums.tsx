@@ -6,6 +6,7 @@ import {PERMISSIONS} from '../../core/auth/permissions';
 import {useAppRouter,AppLink} from '../../core/router/router';
 import {list,save,occupancy,status,type Building,type Unit,type RequestItem} from './store';
 import './condo.css';
+import {PropertyAdmin} from './PropertyAdmin';
 
 type Edit = {kind:'building';row?:Building}|{kind:'unit';row?:Unit}|{kind:'request';row?:RequestItem};
 const titles={building:'condomínio',unit:'unidade',request:'ocorrência'};
@@ -16,7 +17,7 @@ export function Condominiums(){
  const auth=useAuth(),{search,navigate}=useAppRouter(),client=useQueryClient();
  const edit=auth.hasPermission(PERMISSIONS.CONDO_MANAGE);
  const [filter,setFilter]=useState(''),[archive,setArchive]=useState(false);
- const [form,setForm]=useState<Edit>(),[tab,setTab]=useState<'unit'|'request'>('unit');
+ const [form,setForm]=useState<Edit>(),[tab,setTab]=useState<'unit'|'request'|'management'>('unit');
  const [stage,setStage]=useState('');
  const key=['condos',auth.user?.id],id=new URLSearchParams(search).get('id');
  const buildings=useQuery({queryKey:[...key,'building'],queryFn:()=>list('building')});
@@ -53,9 +54,9 @@ export function Condominiums(){
     {current.notes&&<p>{current.notes}</p>}
    </article>
    <div className="hc-bar"><div className="hc-row"><button aria-pressed={tab==='unit'} onClick={()=>setTab('unit')}><DoorOpen size={17}/> Unidades ({activeUnits.length})</button>
-   <button aria-pressed={tab==='request'} onClick={()=>setTab('request')}><ClipboardList size={17}/> Ocorrências ({tickets.filter(x=>x.status!=='resolved').length} em aberto)</button></div>
-    {edit&&!current.archived&&<button className="hc-go" onClick={()=>setForm(tab==='unit'?{kind:'unit'}:{kind:'request'})}><Plus size={16}/> Nova {titles[tab]}</button>}</div>
-   {tab==='unit'?<>{homes.map(u=><div key={u.id} className="hc-line"><strong>{u.label}</strong><span>{u.archived?'Arquivada':occupancy[u.occupancy]}</span><span>{u.contact}</span>
+   <button aria-pressed={tab==='request'} onClick={()=>setTab('request')}><ClipboardList size={17}/> Ocorrências ({tickets.filter(x=>x.status!=='resolved').length} em aberto)</button>{edit&&<button aria-pressed={tab==='management'} onClick={()=>setTab('management')}>Administração imobiliária</button>}</div>
+    {edit&&tab!=="management"&&!current.archived&&<button className="hc-go" onClick={()=>setForm(tab==='unit'?{kind:'unit'}:{kind:'request'})}><Plus size={16}/> Nova {titles[tab]}</button>}</div>
+   {tab==='management'?(edit&&auth.user&&<PropertyAdmin key={current.id} building={current} units={homes} uid={auth.user.id}/>):tab==='unit'?<>{homes.map(u=><div key={u.id} className="hc-line"><strong>{u.label}</strong><span>{u.archived?'Arquivada':occupancy[u.occupancy]}</span><span>{u.contact}</span>
     {edit&&!current.archived&&<button onClick={()=>setForm({kind:'unit',row:u})} aria-label={'Editar unidade '+u.label}><Pencil size={15}/> Editar</button>}</div>)}
     {!homes.length&&<p className="hc-empty">Nenhuma unidade cadastrada.</p>}</>:<>
     <select aria-label="Filtrar por situação" value={stage} onChange={e=>setStage(e.target.value)}><option value="">Todas as situações</option>{Object.entries(status).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>

@@ -30,3 +30,6 @@
 
 @source "../integrations/WhatsAppConnectPanel.tsx";
 @source "../integrations/WhatsAppChannels.tsx";
+
+@source "../tutorials/TutorialsPage.tsx";
+@source "../crm/LeadsPage.tsx";

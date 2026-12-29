@@ -26,7 +26,7 @@ app.use((req,res,next)=>{
  res.set('X-Content-Type-Options','nosniff');
  res.set('X-Frame-Options','DENY');
  res.set('X-Robots-Tag','noindex, nofollow');
- res.set('Content-Security-Policy',"default-src 'self'; connect-src 'self' https://desxomqvtjaymwwxivwq.supabase.co wss://desxomqvtjaymwwxivwq.supabase.co; img-src 'self' data: blob: https:; media-src 'self' blob: https:; object-src 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; base-uri 'self'");
+ res.set('Content-Security-Policy',"default-src 'self'; connect-src 'self' https://desxomqvtjaymwwxivwq.supabase.co wss://desxomqvtjaymwwxivwq.supabase.co; img-src 'self' data: blob: https:; media-src 'self' blob: https:; object-src 'none'; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; base-uri 'self'");
  next();
 });
 app.get('/healthz',(_,res)=>res.json({service:'harpia-crm',revision:process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0,12)??'local',bundle,status:'ready'}));
@@ -82,7 +82,9 @@ app.get('/api/crm/resumo',async (req,res)=>{
  res.json({totals,count,proposals,negotiations,pipelineValue,origins:[...groups.entries()].map(([label,value])=>({label,value}))});
 });
 app.use('/api',(_,res)=>res.sendStatus(404));
-app.get('/',(_,res)=>res.redirect(302,'/dashboard'));
+app.get(['/', '/login'],(req,res)=>res.redirect(302,'/auth'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));
+app.get(['/pedidos','/crm/estoque','/crm/produtos'],(_,res)=>res.redirect(302,'/dashboard'));
+app.get('/inbox',(_,res)=>res.redirect(302,'/inbox/leads'));
 app.use(express.static(dist,{index:false,redirect:false,dotfiles:'deny'}));
 app.get(/.*/,(req,res)=>{
  if(/^\/interno(?:\/|$)/.test(internalPath(req.path))||/^\/(?:sistema|entrar|cadastro|conta|nova-senha|recuperar-senha)\/?$/.test(req.path))return res.type('html').send(index);
