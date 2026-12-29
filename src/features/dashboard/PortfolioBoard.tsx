@@ -1,3 +1,11 @@
+import {QueryClientProvider,QueryClient} from "@tanstack/react-query";
+import {DrilldownDrawer,indicatorLeads,leadIndicators} from './DrilldownDrawer';
+import {usePlatformRuntime} from '../../app/PlatformRuntime';
+import {ComparisonWidgetsProvider} from './comparison-widgets';
+import {ComparisonWidgetsSection} from './ComparisonWidgetsSection';
+import {ComparisonBuilderDialog} from './ComparisonBuilderDialog';
+import {Indicators,type KpiCardData} from './indicators';
+import {useAuth} from '../../core/auth/AuthProvider';
 import { DashboardHeader } from './DashboardHeader';
 import { DashboardPeriodPicker, buildPreset } from './DashboardPeriodPicker';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../shared/crm/dialog';
@@ -36,11 +44,11 @@ const labels = {
 };
 type Key = keyof typeof labels;
 const keys = Object.keys(labels) as Key[];
-const pref = 'harpia_dashboard_kpis_v1';
+const legacyKey = 'harpia_dashboard_kpis_v1';
 const defaults: Key[] = ['leads','sales','conversionRate','pipelineValue','proposals','negotiations'];
-function readPreferences(): Key[] {
+function readPreferences(pref:string): Key[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(pref) || '[]');
+    const raw = JSON.parse(localStorage.getItem(pref) || localStorage.getItem(legacyKey) || '[]');
     const valid = Array.isArray(raw) ? keys.filter((key) => raw.includes(key)) : [];
     if (valid.length) return valid;
   } catch {
@@ -49,7 +57,7 @@ function readPreferences(): Key[] {
   return defaults;
 }
 
-function cardValue(snapshot: DashboardSnapshot, key: Key) {
+function rawValue(snapshot: DashboardSnapshot,key:Key) {
   const value =
     key === 'activeProducts'
       ? snapshot.catalog.active
@@ -58,7 +66,11 @@ function cardValue(snapshot: DashboardSnapshot, key: Key) {
         : snapshot.commercialAvailability[key as keyof DashboardSnapshot['commercial']]
           ? snapshot.commercial[key as keyof DashboardSnapshot['commercial']]
           : null;
-  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return typeof value==='number'&&Number.isFinite(value)?value:null;
+}
+function cardValue(snapshot: DashboardSnapshot,key:Key){
+  const value=rawValue(snapshot,key);
+  if(value===null)return null;
   if (['pipelineValue', 'ticket', 'inventoryValue'].includes(key))
     return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   if (key === 'conversionRate')
@@ -95,8 +107,15 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
   const [period,setPeriod]=useState(()=>buildPreset('30d'));
   const [last,setLast]=useState(()=>new Date().toISOString());
   const [syncError,setSyncError]=useState(false);
-  const [selected, setSelected] = useState(readPreferences);
+  const pref=legacyKey+':'+useAuth().user?.id;
+  const [selected, setSelected] = useState(()=>readPreferences(pref));
   const [draft, edit] = useState<Key[]>();
+  const uid=useAuth().user?.id;
+  const runtime=usePlatformRuntime();
+  const [client]=useState(()=>new QueryClient({defaultOptions:{mutations:{retry:false}}}));
+  const [details,showDetails]=useState<Key|null>(null);
+  const leads=details&&runtime.crmService?indicatorLeads(runtime.crmService.snapshot(),runtime.assignees,details,period):[];
+  const [comparing,setComparing]=useState(false);
   const [warning, warn] = useState(false);
   useEffect(() => {
     let active = true,
@@ -145,10 +164,17 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
       window.removeEventListener(CATALOG_CHANGED_EVENT, load);
     };
   }, [catalogRepository, commercialProvider, version, period]);
+  const cards:KpiCardData[]=snapshot?keys.flatMap(key=>{
+    const value=rawValue(snapshot,key);
+    return value===null?[]:[{kpi_key:key,label:labels[key],value,source_label:key==='activeProducts'||key in snapshot.catalog?'Imóveis':'CRM',
+      unit:key==='conversionRate'?'percent':['pipelineValue','ticket','inventoryValue'].includes(key)?'currency_brl':'count'}];
+  }):[];
   const a = snapshot?.commercialAvailability;
   const c = snapshot?.commercial;
   return (
-    <section className="hp-board hp-overview">
+    <QueryClientProvider client={client}><Indicators.Provider value={cards}><ComparisonWidgetsProvider key={uid}><section className="hp-board hp-overview">
+      {details&&<DrilldownDrawer open onOpenChange={o=>{if(!o)showDetails(null)}} title={labels[details]} subtitle={period.label} leads={leads}/>}
+      <ComparisonBuilderDialog open={comparing} onOpenChange={setComparing}/>
       <div className="hp-agenda">
        <DashboardHeader metrics={{read_status:error||syncError?'error':snapshot?'success':'loading',read_at:last,period_label:period.label,leads_loaded:snapshot?.commercialAvailability.leads?snapshot.commercial.leads:0}}
          onSync={()=>refresh(n=>n+1)} onEdit={()=>edit(selected)} onPrint={()=>window.print()} syncBusy={!snapshot&&!error}
@@ -169,7 +195,8 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
               {labels[key]}
             </label>
           ))}
-          </fieldset><div className="flex justify-end gap-2"><Button variant="outline" onClick={()=>edit(undefined)}>Cancelar</Button><Button disabled={!draft.length}
+          </fieldset><div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" disabled={cards.length<2} onClick={()=>{edit(undefined);setComparing(true)}}>Novo gráfico comparativo</Button><Button variant="outline" onClick={()=>edit(undefined)}>Cancelar</Button><Button disabled={!draft.length}
             onClick={() => {
               try {
                 localStorage.setItem(pref, JSON.stringify(draft));
@@ -195,12 +222,15 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
               const value = cardValue(snapshot, key);
               return (
                 <article key={key}><button className="hp-kpi-config" aria-label="Configurar indicador" title="Configurar indicador" onClick={()=>edit(selected)}><Settings2 size={15}/></button>
-                  <small>{labels[key]}</small>
-                  <strong>{value ?? 'Indisponível'}</strong>
+                  {leadIndicators.has(key)&&value!==null&&runtime.crmService?
+                    <button type="button" className="hp-kpi-detail" aria-label={'Detalhar '+labels[key]} onClick={()=>showDetails(key)}>
+                     <small>{labels[key]}</small><strong>{value}</strong>
+                    </button>:<><small>{labels[key]}</small><strong>{value??'Indisponível'}</strong></>}
                 </article>
               );
             })}
           </div>
+          <div className="hp-agenda"><ComparisonWidgetsSection/></div>
           <div className="hp-panels">
             <Panel title="Imóveis por cidade" rows={snapshot.catalog.byCity} />
             <Panel title="Finalidade" rows={snapshot.catalog.byPurpose} />
@@ -228,6 +258,6 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
           </div>
         </>
       )}
-    </section>
+    </section></ComparisonWidgetsProvider></Indicators.Provider></QueryClientProvider>
   );
 }

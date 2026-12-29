@@ -9,12 +9,12 @@ O [mapa de rotas e ações](MAPA-ROTAS-E-ACOES.md) separa a árvore de rotas ger
 | Área | Verificação efetuada | Pendência de aceite |
 |---|---|---|
 | Acesso e navegação | Sessão interna da Hárpia, menu, rotas diretas e retorno de erro sem autenticação na API protegida | Nova sessão pela entrada pública definitiva e conta comum de cliente após a troca |
-| Dashboard | Seleção de período, sincronização, exportação e edição de indicadores | Comparações e detalhamento avançado de indicadores |
+| Dashboard | Seleção de período, sincronização, exportação e edição. Comparativo local criado, recarregado, alterado de barras para pizza e removido. Abertura de Perfil e Dados, Funil, Financeiro e WhatsApp em Detalhar Leads | Regras avançadas de personalização por fonte e painel |
 | Pipeline | Seleção de funil, abertura de novo funil, novo cliente, etapa e gestor do CRM. Catálogo de 12 gatilhos, busca e abertura de Criar tarefa com cancelamento | Editor de condições, períodos e efeitos de cada ação por etapa |
 | Clientes | Abertura da lista, formulário de cliente e duplicatas | Operações destrutivas e mesclagem não executadas |
 | Salesbot | Central, busca, importação, criação, colunas de execução e seletor de 11 blocos no código. Três testes de ligação, ciclos e proteção de saídas | Editor completo, gatilhos e execução completa com equivalência à referência |
 | Inbox | Abas, seleção em massa, fechar selecionadas e nova conversa. Leitura, etiquetas e fechamento no banco isolado | Gaveta, mídia, reações e agrupamentos. Sem envio real |
-| Públicos | Atualização e modal de criação, filtros e prévia. Persistência e permissões na cópia | Testar operação acompanhada após pareamento. O processamento requer a aba aberta e confirmação do operador. Sem envio programado em segundo plano |
+| Públicos | Atualização, criação, filtros, prévia e histórico. Enviar disparo permaneceu desabilitado com a conta autenticada sem WhatsApp. Persistência e permissões na cópia | Testar operação acompanhada após pareamento. O processamento requer a aba aberta e confirmação do operador. Sem envio programado em segundo plano |
 | Agenda | Tarefa, reunião, visita e abertura de Agendar post. Alternância de formatos e retorno sem upload. Gravação e arquivamento isolados | Upload de mídia em ambiente dedicado. Publicação na Meta fora desta etapa |
 | Configurar | Geral, 14 campos de horário, duas opções de notificações, áreas avançadas e abertura de WhatsApp Web com consulta autenticada | Verificar recebimento de avisos no navegador, recuperação de sessão após autorização e recursos ausentes de gestão por conta |
 | Tutoriais | Lista e abertura de novo módulo. Permissões e validação de URL na cópia | Conferência do ciclo de edição de aulas no navegador |

@@ -173,25 +173,25 @@ Na referência, 7 controles e 0 diálogos no código. Na Hárpia, 3 controles e 
 
 ### Dashboard
 
-Na referência, 49 controles e 3 diálogos no código. Na Hárpia, 18 controles e 2 diálogos nos arquivos correspondentes.
+Na referência, 49 controles e 3 diálogos no código. Na Hárpia, 39 controles e 3 diálogos nos arquivos correspondentes.
 
 | Ação | Arquivo de referência | Mesmo texto na Hárpia |
 |---|---|---|
 | Forçar sincronização agora | DashboardHeader.tsx:56 | DashboardHeader.tsx:56 |
 | Exportar | DashboardHeader.tsx:67 | DashboardHeader.tsx:67 |
 | Editar dashboard | DashboardHeader.tsx:73 | DashboardHeader.tsx:73 |
-| Lista | DrilldownDrawer.tsx:219 | Conferir |
-| Enviar mensagem | DrilldownDrawer.tsx:471 | Conferir |
-| Configurar indicador | DashboardV4ConfigurableBoard.tsx:295 | PortfolioBoard.tsx:197 |
-| Fechar | DashboardV4ConfigurableBoard.tsx:320 | DashboardPage.tsx:403 |
+| Lista | DrilldownDrawer.tsx:219 | DrilldownDrawer.tsx:240 |
+| Enviar mensagem | DrilldownDrawer.tsx:471 | DrilldownDrawer.tsx:492 |
+| Configurar indicador | DashboardV4ConfigurableBoard.tsx:295 | PortfolioBoard.tsx:224 |
+| Fechar | DashboardV4ConfigurableBoard.tsx:320 | ComparisonBuilderDialog.tsx:105 |
 | Personalizar painel | DashboardV4ConfigurableBoard.tsx:323 | Conferir |
 | Opções do card | CustomKpisSection.tsx:154 | Conferir |
 | Remover desta dashboard | CustomKpisSection.tsx:206 | Conferir |
-| Limpar seleção | ComparisonBuilderDialog.tsx:241 | DashboardPage.tsx:423 |
-| Cancelar | ComparisonBuilderDialog.tsx:248 | DashboardPage.tsx:426 |
+| Limpar seleção | ComparisonBuilderDialog.tsx:241 | ComparisonBuilderDialog.tsx:228 |
+| Cancelar | ComparisonBuilderDialog.tsx:248 | ComparisonBuilderDialog.tsx:235 |
 | Adicionar KPIs à Dashboard | AddKpiDialog.tsx:94 | Conferir |
 | Conectar agora | AddKpiDialog.tsx:197 | Conferir |
-| Novo gráfico comparativo | AddKpiDialog.tsx:234 | Conferir |
+| Novo gráfico comparativo | AddKpiDialog.tsx:234 | PortfolioBoard.tsx:199 |
 | Salvar ( ) | AddKpiDialog.tsx:245 | Conferir |
 | Personalizado… | DashboardPeriodPicker.tsx:158 | DashboardPeriodPicker.tsx:158 |
 | Aplicar | DashboardPeriodPicker.tsx:179 | DashboardPeriodPicker.tsx:179 |

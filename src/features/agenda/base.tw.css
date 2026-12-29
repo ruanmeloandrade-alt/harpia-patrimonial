@@ -46,3 +46,6 @@
 @source "../inbox/OriginPicker.tsx";
 @source "../crm/MassBroadcastPanel.tsx";
 @source "../crm/BroadcastRotationFields.tsx";
+@source "../dashboard/Comparison*.tsx";
+@source "../dashboard/DrilldownDrawer.tsx";
+@theme {--color-danger:#a43330;--color-info:#236652;}
