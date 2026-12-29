@@ -114,7 +114,7 @@ export function IntegrationsWorkspace({ canManage = false }: IntegrationsWorkspa
 
         <small>
           {item.id === 'whatsapp'
-            ? 'O pareamento por QR e a reconexão serão ativados pelo conector do WhatsApp Web.'
+            ? 'Use Conectar por QR Code para escolher uma sessão do WhatsApp Web.'
             : item.id === 'google_calendar'
               ? 'Calendário interno, convidados e Google Meet já estão preparados. Falta somente concluir o OAuth do Google para criar eventos externos e enviar convites.'
               : item.id === 'meta'

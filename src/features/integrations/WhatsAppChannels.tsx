@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Button } from '../../shared/crm/button';
+import { WhatsAppConnectPanel } from './WhatsAppConnectPanel';
 import { listWhatsAppChannelAccounts, type WhatsAppChannelAccount } from './whatsappAccounts';
 import { listWhatsAppSessions, type WhatsAppSession } from './whatsappControl';
 
@@ -16,6 +18,7 @@ export function channelStatus(account: WhatsAppChannelAccount, sessions: WhatsAp
 }
 
 export function WhatsAppChannels() {
+  const [open,setOpen]=useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
     at: number;
@@ -48,7 +51,11 @@ export function WhatsAppChannels() {
   }
   return (
     <article className="f05-card">
-      <h3>WhatsApp Web</h3>
+      <div className="hp-agenda"><div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+       <h3 className="font-medium">WhatsApp</h3>
+       <Button type="button" onClick={()=>setOpen(true)}>Conectar por QR Code</Button>
+      </div></div>
+      {open&&<WhatsAppConnectPanel onClose={()=>{setOpen(false);setResult(undefined)}}/>}
       <button type="button" className="button button-primary" disabled={busy} onClick={check}>
         {busy ? 'Consultando…' : 'Verificar sessões'}
       </button>
