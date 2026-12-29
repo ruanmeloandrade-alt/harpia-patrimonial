@@ -11,7 +11,7 @@ RUN npm run build
 # O ensaio é efêmero e não recebe credenciais nem dados do ambiente.
 COPY test ./test
 RUN npm install --prefix /lab --no-audit --no-fund --ignore-scripts --no-package-lock @electric-sql/pglite@0.3.16
-RUN node --test test/groups.test.mjs && NODE_PATH=/lab/node_modules node test/schema.cjs test/history.sql
+RUN node --test test/groups.test.mjs && NODE_PATH=/lab/node_modules node test/schema.cjs test/history.sql && touch dist/schema-tested
 
 FROM node:22-bookworm-slim AS runtime
 

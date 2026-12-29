@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { config } from './config.js';
@@ -145,6 +146,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
       qrAvailable: sessions.some((item) => item.qrAvailable),
       controlAuthVersion: 3,
       capabilities: { groupHistory: true, reactions: true },
+      schemaTest: existsSync(new URL('./schema-tested', import.meta.url)),
     });
     return;
   }
