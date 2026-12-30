@@ -679,7 +679,7 @@ export function PipelineTriggerConfigPanel({
       <footer className={styles.triggerConfigFooter}>
         <button className={styles.triggerConfigReady} type="submit">Pronto</button>
         <button className={styles.triggerConfigCancel} type="button" onClick={onCancel}>Cancelar</button>
-        <button className={styles.triggerConfigDelete} type="button" onClick={onDelete} aria-label={editing ? 'Excluir gatilho' : 'Descartar gatilho'}>
+        <button className={styles.triggerConfigDelete} type="button" onClick={onDelete} title={editing ? 'Remover gatilho' : 'Descartar gatilho'} aria-label={editing ? 'Remover gatilho' : 'Descartar gatilho'}>
           <TrashIcon />
         </button>
       </footer>

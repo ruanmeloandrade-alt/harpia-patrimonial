@@ -1,5 +1,6 @@
 import {useAuth} from '../../core/auth/AuthProvider';
-import {openingStage} from './funnelTotals';
+import {duplicateTriggerDraft,movePipeline,orderedPipelines} from './funnelActions';
+import {openingStage,unassignedLeads} from './funnelTotals';
 import {prepareStageFilters} from '../automations/stageRules';
 import {NewPipelineDialog,NewLeadDialog} from './FunnelDialogs';
 import { FunnelHeader } from './FunnelHeader';
@@ -189,7 +190,23 @@ export function CrmWorkspace({
   });
   const selectedPipeline = state.pipelines.find((pipeline) => pipeline.id === selectedPipelineId);
   const stages = selectedPipeline ? service.getStages(selectedPipeline.id) : [];
+  const pending=selectedPipeline?unassignedLeads(visible,selectedPipeline.id,stages):[];
   const operator=useAuth().user?.id;
+  const orderKey=operator?'harpia:funnelOrder:'+operator:'';
+  const [funnelOrder,setFunnelOrder]=useState<{key:string;ids:unknown}>({key:'',ids:[]});
+  useEffect(()=>{
+    let ids:unknown=[];
+    try {if(orderKey)ids=JSON.parse(localStorage.getItem(orderKey)??'[]');} catch { /* ordem original */ }
+    setFunnelOrder({key:orderKey,ids});
+  },[orderKey]);
+  const pipelines=orderedPipelines(state.pipelines,funnelOrder.key===orderKey?funnelOrder.ids:[]);
+  function reorderPipeline(id:string,step:-1|1){
+    if(!canManage||!orderKey)return;
+    const ids=movePipeline(pipelines.map(p=>p.id),id,step);
+    setFunnelOrder({key:orderKey,ids});
+    try{localStorage.setItem(orderKey,JSON.stringify(ids));}
+    catch{setFeedback('A ordem dos funis vale apenas nesta sessão.');}
+  }
   const boardRef=useRef<HTMLDivElement>(null);
   const prefsKey=operator&&selectedPipeline?'harpia:stage:'+operator+':'+selectedPipeline.id:'';
   const [stagePref,setStagePref]=useState({key:'',id:''});
@@ -258,13 +275,15 @@ export function CrmWorkspace({
     setTriggerPickerSearch('');
   };
 
-  const openTriggerModal = (stageId: string, triggerId?: string) => {
+  const openTriggerModal = (stageId: string, triggerId?: string, duplicate=false) => {
+    if (!canManage || savingTrigger.current) return;
     applyRequestId.current = globalThis.crypto.randomUUID();
     const current = triggerId ? pipelineTriggers.find((item) => item.id === triggerId) : undefined;
-    const meta = current?.pipeline;
+    if (duplicate && !current?.pipeline) return;
+    const meta = duplicate && current?.pipeline ? duplicateTriggerDraft(current.pipeline) : current?.pipeline;
 
     setTriggerModalStageId(stageId);
-    setEditingTriggerId(current?.id ?? '');
+    setEditingTriggerId(duplicate?'':current?.id ?? '');
     setTriggerEvent(meta?.event ?? 'created_or_moved');
     setTriggerAction(meta?.action ?? 'move_stage');
     setTriggerResourceId(meta?.resourceId ?? '');
@@ -282,7 +301,8 @@ export function CrmWorkspace({
 
   const selectTriggerCatalogItem = (item: PipelineActionCatalogItem) => {
     const stageId = triggerPickerStageId;
-    if (!stageId) return;
+    if (!canManage || !stageId || savingTrigger.current) return;
+    applyRequestId.current = globalThis.crypto.randomUUID();
     setTriggerPickerStageId('');
     setTriggerPickerSearch('');
     setTriggerModalStageId(stageId);
@@ -494,7 +514,8 @@ export function CrmWorkspace({
   const handleDrop = (event: ReactDragEvent<HTMLDivElement>, stageId: CrmId) => {
     event.preventDefault();
     const leadId = event.dataTransfer.getData('text/harpia-lead');
-    if (!leadId) return;
+    if (!canManage || !leadId || !stages.some(s=>s.id===stageId) ||
+        !state.leads.some(l=>l.id===leadId&&l.pipelineId===selectedPipeline?.id)) return;
     run(() => service.moveLead(leadId, stageId), 'Lead movido de etapa.');
   };
 
@@ -503,7 +524,12 @@ export function CrmWorkspace({
       <div className={styles.crmPro}>
         <FunnelHeader
           stageAtOpen={stageAtOpen} setStageAtOpen={setStageAtOpen}
-          funnels={state.pipelines.map(p=>({...p,stages:state.stages.filter(s=>s.pipelineId===p.id).map(s=>({...s,leads:state.leads.filter(l=>l.stageId===s.id&&l.pipelineId===p.id)}))}))}
+          onMove={canManage?reorderPipeline:undefined}
+          funnels={pipelines.map(p=>{
+            const pipelineStages=state.stages.filter(s=>s.pipelineId===p.id);
+            return {...p,pending:unassignedLeads(state.leads,p.id,pipelineStages),
+              stages:pipelineStages.map(s=>({...s,leads:state.leads.filter(l=>l.stageId===s.id&&l.pipelineId===p.id)}))};
+          })}
           funnelId={selectedPipelineId} setFunnelId={id=>{setSelectedPipelineId(id);setSelectedLeadId(undefined);setAutomationOpen(false);}}
           onCreate={()=>setPipelineModalOpen(true)}
           onDelete={id=>{if(canManage && window.confirm("Excluir o funil vazio?"))run(()=>service.removePipeline(id),'Funil removido.');}}
@@ -543,6 +569,20 @@ export function CrmWorkspace({
                 assignees={assignees} onLeadClick={lead=>setSelectedLeadId(lead.id)}
                 onMove={canManage ? (lead,stageId)=>run(()=>service.moveLead(lead.id,stageId),'Lead movido de etapa.') : undefined} /> :
             <div ref={boardRef} className={automationOpen ? `${styles.kanban} ${styles.kanbanAutomationMode}` : styles.kanban}>
+              {!automationOpen && pending.length>0 && (
+                <section className={styles.column} aria-label="Leads sem etapa">
+                  <div className={styles.columnHeader}>
+                    <div><strong>Sem etapa</strong><span>{pending.length} {pending.length===1?'lead':'leads'}</span></div>
+                  </div>
+                  <div className={styles.leadList}>
+                    {pending.map(lead=>(
+                      <LeadCard key={lead.id} lead={lead} state={state} assignees={assignees}
+                        canMove={canManage && stages.length>0} selected={lead.id===selectedLeadId}
+                        onSelect={()=>setSelectedLeadId(lead.id)} />
+                    ))}
+                  </div>
+                </section>
+              )}
               {stages.length === 0 ? (
                 <div className={styles.crmEmptyBoard}>
                   <div>
@@ -559,7 +599,7 @@ export function CrmWorkspace({
                     data-stage-id={stage.id}
                     className={automationOpen ? `${styles.column} ${styles.columnAutomation}` : styles.column}
                     key={stage.id}
-                    onDragOver={(event) => { if (!automationOpen) event.preventDefault(); }}
+                    onDragOver={(event) => { if (canManage && !automationOpen) event.preventDefault(); }}
                     onDrop={(event) => { if (!automationOpen) handleDrop(event, stage.id); }}
                   >
                     <div className={styles.columnHeader}>
@@ -668,6 +708,7 @@ export function CrmWorkspace({
                                 {canManage ? (
                                   <div className={styles.stageTriggerActions}>
                                     <button type="button" onClick={() => openTriggerModal(stage.id, item.id)}>Editar</button>
+                                    <button type="button" aria-label="Duplicar gatilho" title="Duplicar gatilho" onClick={() => openTriggerModal(stage.id,item.id,true)}>Duplicar</button>
                                     <button type="button" className={styles.stageTriggerDelete} onClick={() => removeTrigger(item.id)}>Excluir</button>
                                   </div>
                                 ) : null}
@@ -688,7 +729,7 @@ export function CrmWorkspace({
                           <div className={styles.columnEmpty}>Arraste um lead para esta etapa ou crie um novo.</div>
                         ) : (
                           leads.map((lead) => (
-                            <LeadCard
+                            <LeadCard canMove={canManage}
                               key={lead.id}
                               lead={lead}
                               state={state}
@@ -763,7 +804,7 @@ export function CrmWorkspace({
           onSubmit={handleAddTrigger}
           onCancel={closeTriggerModal}
           onDelete={() => {
-            if (editingTriggerId) removeTrigger(editingTriggerId, false);
+            if (editingTriggerId) removeTrigger(editingTriggerId);
             else closeTriggerModal();
           }}
           onEditSalesBot={() => navigate('/interno/salesbot')}
@@ -792,7 +833,8 @@ export function CrmWorkspace({
   );
 }
 
-function LeadCard({ lead, state, assignees, selected, onSelect }: {
+function LeadCard({ lead, state, assignees, selected, onSelect, canMove }: {
+  canMove: boolean;
   lead: Lead;
   state: CrmState;
   assignees: AssigneeOption[];
@@ -804,9 +846,9 @@ function LeadCard({ lead, state, assignees, selected, onSelect }: {
   return (
     <button
       type="button"
-      draggable
+      draggable={canMove}
       className={selected ? `${styles.leadCard} ${styles.leadCardSelected}` : styles.leadCard}
-      onDragStart={(event) => event.dataTransfer.setData('text/harpia-lead', lead.id)}
+      onDragStart={(event) => { if (canMove) event.dataTransfer.setData('text/harpia-lead', lead.id); else event.preventDefault(); }}
       onClick={onSelect}
     >
       <div className={styles.leadCardTop}>

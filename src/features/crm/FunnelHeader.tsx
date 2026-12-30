@@ -8,9 +8,10 @@ import { Input } from "../../shared/crm/input";
 import { CrmManagerButton } from "./CrmManagerButton";
 import type {Lead,PipelineStage,Pipeline} from "./domain";
 import "../agenda/agenda.css";
-type Funnel = Pipeline & {stages:Array<PipelineStage & {leads:Lead[]}>};
+type Funnel = Pipeline & {pending:Lead[];stages:Array<PipelineStage & {leads:Lead[]}>};
 type Props={
  funnels:Funnel[];funnelId?:string;setFunnelId:(id:string)=>void;
+ onMove?:(id:string,step:-1|1)=>void;
  onRename:(id:string,name:string)=>void;onCreate:()=>void;onDelete:(id:string)=>void;
  canManage:boolean; view:"kanban"|"list"; setView:(v:"kanban"|"list")=>void;
  query:string;setQuery:(q:string)=>void;order:string;setOrder:(order:string)=>void;
@@ -21,7 +22,7 @@ export function FunnelHeader(props:Props){
  const [client]=useState(()=>new QueryClient({defaultOptions:{queries:{retry:1}}}));
  const {funnels,funnelId,setFunnelId,canManage,view,setView,query,setQuery,openNewLead,enterAutomatize,order,setOrder}=props;
  const funnel=funnels.find(f=>f.id===funnelId);
- const summary=funnelTotals(funnel?.stages??[]);
+ const summary=funnelTotals(funnel?.stages??[],funnel?.pending);
  const formatBRL=(n:number)=>n.toLocaleString("pt-BR",{currency:"BRL",style:"currency"});
  return <QueryClientProvider client={client}><div className="hp-agenda hp-funnel">
 <div className="fluxo-funnel-header border-b border-border bg-card">
@@ -34,7 +35,7 @@ export function FunnelHeader(props:Props){
 
  <FunnelSelector funnels={funnels} currentId={funnelId||""} onChange={setFunnelId}
  editable={props.editing&&canManage} onRename={props.onRename} onCreate={canManage?props.onCreate:undefined}
- onDelete={canManage?props.onDelete:undefined}/>
+ onMove={canManage?props.onMove:undefined} onDelete={canManage?props.onDelete:undefined}/>
 <div className="hidden md:flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
  <span className="font-semibold text-foreground">{summary.total}</span> {summary.total===1?'lead':'leads'}
  <span className="text-muted-foreground/40">·</span>
@@ -112,7 +113,7 @@ function FunnelSelector({
  editable?: boolean;
  onRename?: (id: string, name: string) => void | Promise<void>;
  onCreate?: () => void;
- /** Move um funil na ordem (vale para o CRM e para o menu lateral). */
+ /** Preferência de ordem do operador neste navegador. */
  onMove?: (id: string, dir: -1 | 1) => void | Promise<void>;
  /** Exclui um funil vazio (sem leads). */
  onDelete?: (id: string) => void | Promise<void>;
@@ -217,7 +218,7 @@ function FunnelSelector({
         </button>
 
         {onDelete && (() => {
-         const leadsNoFunil = f.stages.reduce((acc, s) => acc + s.leads.length, 0);
+         const leadsNoFunil = f.pending.length + f.stages.reduce((acc, s) => acc + s.leads.length, 0);
          const ultimo = funnels.length <= 1;
          const bloqueado = leadsNoFunil > 0 || ultimo;
          return (
