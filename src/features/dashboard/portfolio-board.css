@@ -93,3 +93,21 @@
 .hp-overview{max-width:1540px;padding:20px;margin-inline:auto}.hp-overview .hp-cards{gap:12px;grid-template-columns:repeat(6,minmax(0,1fr))}.hp-overview .hp-cards article{position:relative;min-height:109px;padding:16px}.hp-overview .hp-cards article small{display:block;padding-right:23px}.hp-overview .hp-cards article strong{font-family:Inter,system-ui,sans-serif;font-size:clamp(15px,1.5vw,26px)}.hp-overview .hp-cards button.hp-kpi-config{width:28px;height:28px;position:absolute;right:6px;top:6px;background:transparent;color:inherit;display:grid;place-items:center;padding:0;border:0}@media(max-width:1100px){.hp-overview .hp-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.hp-overview{padding:12px}.hp-overview .hp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media print{.hp-console button,.hp-dock{display:none!important}}
 .hp-cards .hp-kpi-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;width:100%;padding:0;border:0;color:inherit;background:transparent;text-align:left;cursor:pointer;font:inherit}
 .hp-cards .hp-kpi-detail:hover small{text-decoration:underline}
+
+.hp-audience .hp-aud-filters{display:grid;gap:12px;min-width:0;font-size:13px}
+.hp-audience .hp-aud-filters details{border-color:#81978860}
+.hp-audience .hp-aud-filters fieldset{border:0;padding:0;min-width:0;gap:8px;margin:6px 0}
+.hp-aud-filters fieldset label{gap:5px;font-weight:500}
+.hp-aud-filters fieldset :is(input,select){min-height:38px;min-width:0;width:100%;color:inherit;background:transparent;border:1px solid #81978890;border-radius:7px;padding:6px 9px}
+.hp-aud-filters fieldset option{color:var(--foreground);background:var(--background)}
+.hp-aud-filters details summary{font-size:13px;line-height:1.5}
+.hp-overview .hp-insights{align-items:start}
+.hp-insights .hp-insight-title{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}
+.hp-insights .hp-insight-title h2{margin:0;font:600 16px/1.3 Inter,system-ui,sans-serif}
+.hp-insights .hp-insight-title button,.hp-overview .hp-insight-values button{background:none;color:inherit;border:0;padding:6px}
+.hp-insights .hp-insight-title button{display:grid;place-items:center}
+.hp-insights .hp-insight-values{display:grid;gap:5px;margin-top:10px;max-height:320px;overflow:auto}
+.hp-insights .hp-insight-values button{display:grid;grid-template-columns:1fr auto;gap:5px;text-align:left;font-size:13px;align-items:center}
+.hp-insights .hp-insight-values button i{grid-column:1/-1;background:#7c996d;height:5px;border-radius:4px}
+.hp-insights .hp-insight-values button:disabled{opacity:.72;cursor:default}
+.hp-insights .hp-insight-values button:hover:not(:disabled),.hp-insights .hp-insight-title button:hover{background:#81978824}

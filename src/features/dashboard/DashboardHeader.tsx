@@ -28,7 +28,7 @@ export function DashboardHeader({ metrics, onEdit, onPrint, syncBusy = false, sy
  <div className="px-5 py-4 flex flex-wrap items-center gap-4 border-b border-border/50">
  <div className="flex items-center gap-2 min-w-0">
   <h1 className="text-lg font-bold tracking-tight truncate font-display">
-  Painel comercial
+  Visão comercial
   </h1>
  <span
  className={cn(

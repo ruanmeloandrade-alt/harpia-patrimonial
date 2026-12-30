@@ -1,3 +1,5 @@
+import {commercialInsights,readSalesSettings,type SalesSettings} from './commercialInsights';
+import {CommercialSections,FinancialFields} from './CommercialSections';
 import {QueryClientProvider,QueryClient} from "@tanstack/react-query";
 import {DrilldownDrawer,indicatorLeads,leadIndicators} from './DrilldownDrawer';
 import {usePlatformRuntime} from '../../app/PlatformRuntime';
@@ -26,7 +28,10 @@ import './portfolio-board.css';
 // Os valores disponíveis são definidos pelo provedor da Hárpia.
 type Props = { catalogRepository: CatalogRepository; commercialProvider?: CommercialMetricsProvider };
 const labels = {
-  leads: 'Leads',
+  revenue: 'Receita',
+  commissions: 'Comissões',
+  roas: 'ROAS',
+  leads: 'Contatos',
   visits: 'Visitas',
   proposals: 'Propostas',
   negotiations: 'Negociações',
@@ -45,12 +50,12 @@ const labels = {
 type Key = keyof typeof labels;
 const keys = Object.keys(labels) as Key[];
 const legacyKey = 'harpia_dashboard_kpis_v1';
-const defaults: Key[] = ['leads','sales','conversionRate','pipelineValue','proposals','negotiations'];
+const defaults: Key[] = ['revenue','commissions','roas','leads','sales','conversionRate'];
 function readPreferences(pref:string): Key[] {
   try {
     const raw = JSON.parse(localStorage.getItem(pref) || localStorage.getItem(legacyKey) || '[]');
     const valid = Array.isArray(raw) ? [...new Set(raw.filter((key): key is Key => keys.includes(key)))] : [];
-    if (valid.length) return valid;
+    if (valid.length) return localStorage.getItem(pref+':commercial')?valid:[...new Set<Key>(['revenue','commissions','roas',...valid])];
   } catch {
     /* Sem armazenamento, manter a seleção em memória. */
   }
@@ -110,6 +115,15 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
   const uid=useAuth().user?.id;
   const pref=legacyKey+':'+uid;
   const [selected, setSelected] = useState(()=>readPreferences(pref));
+  const [settings,setSettings]=useState(()=>readSalesSettings(pref+':sources'));
+  const [mapping,mapFields]=useState(settings);
+  const [group,openGroup]=useState<{title:string;ids:string[]}>();
+  useEffect(()=>{setSettings(readSalesSettings(pref+':sources'));openGroup(undefined)},[pref]);
+  useEffect(()=>{openGroup(undefined)},[period]);
+  function saveSettings(next:SalesSettings){
+    setSettings(next);
+    try{if(uid)localStorage.setItem(pref+':sources',JSON.stringify(next));else warn(true);}catch{warn(true);}
+  }
   const [draft, edit] = useState<Key[]>();
   const [focusKey, focus] = useState<Key>();
   const [previous, remember] = useState<Key[]>();
@@ -127,6 +141,7 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
     try {
       if (!uid) throw Error('Sem usuário ativo');
       localStorage.setItem(pref, JSON.stringify(next));
+      localStorage.setItem(pref+':commercial','1');
       warn(false);
     } catch { warn(true); }
     setSelected(next);
@@ -181,26 +196,34 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
       window.removeEventListener(CATALOG_CHANGED_EVENT, load);
     };
   }, [catalogRepository, commercialProvider, version, period]);
+  const crm=runtime.crmService&&!runtime.operationalError&&!runtime.operationalLoading&&commercialProvider&&!syncError?runtime.crmService.snapshot():undefined;
+  const insight=crm?commercialInsights(crm,period,settings):undefined;
+  const consistent=insight&&snapshot?.commercialAvailability.leads&&insight.count===snapshot.commercial.leads&&insight.won===snapshot.commercial.sales?insight:undefined;
+  const financial=(key:Key)=>key==='revenue'||key==='commissions'||key==='roas'?consistent?.[key]??null:undefined;
   const cards:KpiCardData[]=snapshot?keys.flatMap(key=>{
-    const value=rawValue(snapshot,key);
+    const metric=financial(key);
+    const value=metric===undefined?rawValue(snapshot,key):metric;
     return value===null?[]:[{kpi_key:key,label:labels[key],value,source_label:key==='activeProducts'||key in snapshot.catalog?'Imóveis':'CRM',
-      unit:key==='conversionRate'?'percent':['pipelineValue','ticket','inventoryValue'].includes(key)?'currency_brl':'count'}];
+      unit:key==='conversionRate'?'percent':['revenue','commissions','pipelineValue','ticket','inventoryValue'].includes(key)?'currency_brl':'count'}];
   }):[];
   const a = snapshot?.commercialAvailability;
   const c = snapshot?.commercial;
   return (
     <QueryClientProvider client={client}><Indicators.Provider value={cards}><ComparisonWidgetsProvider key={uid}><section className="hp-board hp-overview">
       {details&&<DrilldownDrawer open onOpenChange={o=>{if(!o)showDetails(null)}} title={labels[details]} subtitle={period.label} leads={leads}/>}
+      {group&&crm&&consistent&&<DrilldownDrawer open onOpenChange={o=>{if(!o)openGroup(undefined)}} title={group.title} subtitle={period.label}
+        leads={indicatorLeads(crm,runtime.assignees,'leads',period).filter(l=>group.ids.includes(l.lead_id))}/>}
       <ComparisonBuilderDialog open={comparing} onOpenChange={setComparing}/>
       <div className="hp-agenda">
        <DashboardHeader metrics={{read_status:error||syncError?'error':snapshot?'success':'loading',read_at:last,period_label:period.label,leads_loaded:snapshot?.commercialAvailability.leads?snapshot.commercial.leads:0}}
-         onSync={()=>refresh(n=>n+1)} onEdit={()=>{focus(undefined);edit(selected)}} onPrint={()=>window.print()} syncBusy={!snapshot&&!error}
+         onSync={()=>refresh(n=>n+1)} onEdit={()=>{mapFields(settings);focus(undefined);edit(selected)}} onPrint={()=>window.print()} syncBusy={!snapshot&&!error}
          syncMessage={syncError?'Falha ao conferir o período. Atualize a consulta.':undefined}
          periodSlot={<DashboardPeriodPicker value={period} onChange={setPeriod}/>}/>
       </div>
       {draft && (
         <Dialog open onOpenChange={o=>{if(!o)edit(undefined)}}><DialogContent className="sm:max-w-3xl max-h-[92dvh] overflow-y-auto">
           <DialogHeader><DialogTitle>Personalizar painel</DialogTitle><DialogDescription>Adicionar KPIs à Dashboard</DialogDescription></DialogHeader>
+          <FinancialFields state={crm} draft={mapping} change={mapFields}/>
           <fieldset className="grid gap-3 sm:grid-cols-2">
           {(focusKey?[focusKey,...keys.filter(k=>k!==focusKey)]:keys).map((key) => (
             <label key={key} className="flex items-center gap-2">
@@ -214,7 +237,7 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
             </label>
           ))}
           </fieldset><div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" disabled={cards.length<2} onClick={()=>{edit(undefined);setComparing(true)}}>Novo gráfico comparativo</Button><Button variant="outline" onClick={()=>edit(undefined)}>Cancelar</Button><Button disabled={!draft.length} onClick={()=>save(draft)}>Salvar ({draft.length})</Button></div></DialogContent></Dialog>
+          <Button variant="outline" disabled={cards.length<2} onClick={()=>{edit(undefined);setComparing(true)}}>Novo gráfico comparativo</Button><Button variant="outline" onClick={()=>edit(undefined)}>Cancelar</Button><Button disabled={!draft.length} onClick={()=>{save(draft);saveSettings(mapping)}}>Salvar ({draft.length})</Button></div></DialogContent></Dialog>
       )}
       {previous && <div className="hp-agenda" role="status">Indicador removido. <Button variant="link" onClick={()=>save(previous)}>Desfazer</Button></div>}
       {warning && <p role="status">A seleção vale apenas até recarregar a página.</p>}
@@ -226,9 +249,11 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
         <>
           <div className="hp-cards">
             {selected.map((key) => {
-              const value = cardValue(snapshot, key);
+              const metric=financial(key);
+              const value=metric===undefined?cardValue(snapshot,key):metric===null?'Sem dados':
+                key==='roas'?metric.toLocaleString('pt-BR',{maximumFractionDigits:2})+'×':metric.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
               return (
-                <article key={key}><IndicatorOptions label={labels[key]} onConfigure={()=>{focus(key);edit(selected)}}
+                <article key={key}><IndicatorOptions label={labels[key]} onConfigure={()=>{mapFields(settings);focus(key);edit(selected)}}
                   onRemove={selected.length>1?()=>save(selected.filter(k=>k!==key),selected):undefined}/>
                   {leadIndicators.has(key)&&value!==null&&runtime.crmService?
                     <button type="button" className="hp-kpi-detail" aria-label={'Detalhar '+labels[key]} onClick={()=>showDetails(key)}>
@@ -238,6 +263,8 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
               );
             })}
           </div>
+          {crm&&consistent?<CommercialSections state={crm} stats={consistent} settings={settings} save={saveSettings}
+            details={(title,ids)=>openGroup({title,ids})}/>:commercialProvider&&<p role="status">Aguardando a conferência dos dados comerciais do período.</p>}
           <div className="hp-agenda"><ComparisonWidgetsSection/></div>
           <div className="hp-panels">
             <Panel title="Imóveis por cidade" rows={snapshot.catalog.byCity} />
