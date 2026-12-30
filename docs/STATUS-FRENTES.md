@@ -400,3 +400,7 @@ Briefing original de 02/12 lido na íntegra. O pedido posterior de 11/12 prevale
 - Segmentação completa do formulário solicitado com cálculo prévio e controle de mudança de seleção.
 - Conexão manual de OpenAI exclusiva da Hárpia. Nenhuma chave cadastrada, nenhum teste pago.
 - 75 testes Node na imagem, checagem de tipos, compilação e HTTP local concluídos. NÃO VERIFICADO o ciclo real de cadastro ou a equivalência visual integral da nova revisão.
+
+## Cadastro e vínculo do atendimento em 30/12/2026
+
+[Publicação e verificação do cadastro](./CADASTRO-CLIENTE-30-12.md) na revisão `e67517373`. Serviço CRM com deploy SUCCESS e origem fixada. Funções do portal e de conversão pública ativas, migração aplicada sem inclusão retroativa de clientes. O teste do PostgreSQL isolado, a reversão, os 83 testes Node e a validação HTTP da imagem passaram. **NÃO VERIFICADO** o ciclo de uma conta nova com entrega de e-mail e login reais em produção.
