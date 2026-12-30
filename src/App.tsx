@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ClientSignupSync } from './features/auth/ClientSignupSync';
 import { AppRouter } from './app/AppRouter';
 import { PlatformRuntimeProvider } from './app/PlatformRuntime';
 import { AuthProvider } from './core/auth/AuthProvider';
@@ -58,9 +59,11 @@ export default function App() {
     <RouterProvider>
       <AppErrorBoundary>
         <AuthProvider>
-          <PlatformRuntimeProvider>
-            <AppRouter />
-          </PlatformRuntimeProvider>
+          <ClientSignupSync>
+            <PlatformRuntimeProvider>
+              <AppRouter />
+            </PlatformRuntimeProvider>
+          </ClientSignupSync>
         </AuthProvider>
       </AppErrorBoundary>
     </RouterProvider>

@@ -17,8 +17,8 @@ scripts/*
 !scripts/test-client-signup.cjs
 !supabase/functions/client-area-data/index.ts
 !supabase/functions/public-lead-ingest/index.ts
-!supabase/migrations/20261230173800_harpia_client_signup.sql
-!supabase/rollback/20261230173800_harpia_client_signup.sql
+!supabase/migrations/20261230174147_harpia_client_signup.sql
+!supabase/rollback/20261230174147_harpia_client_signup.sql
 !supabase/migrations/20261017230346_owner_property_registration_notes.sql
 !supabase/schema/core_auth.sql
 !scripts/*.test.mjs

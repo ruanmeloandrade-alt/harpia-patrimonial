@@ -1,3 +1,4 @@
+import {registrationOptions, registrationResult} from './clientSignup';
 import {activeAccess} from './clientAccess';
 import { createContext, useRef, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
@@ -98,27 +99,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const signUpClient = useCallback(async (input: SignUpClientInput): Promise<AuthResult> => {
     if (!supabase) return { ok: false, message: 'Backend ainda não conectado.' };
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: input.email.trim().toLowerCase(),
-        password: input.password,
-        options: {
-          data: {
-            full_name: input.fullName.trim(),
-            whatsapp: input.whatsapp.trim(),
-          },
-          emailRedirectTo: `${window.location.origin}/cliente`,
-        },
-      });
-      if (error) throw error;
-      if(!data.user||(!data.session&&data.user.identities?.length===0)){
-        return {ok:false,message:'Confira seu e-mail e tente entrar ou recuperar seu acesso.'};
+      const before = await supabase.auth.getSession();
+      if (before.error) throw before.error;
+      if (before.data.session) {
+        return {ok:false,message:'Já existe uma conta conectada neste navegador. Use um perfil separado para outro cadastro.'};
       }
-      if (data.session) await adoptSession(data.session);
-      return {
-        ok: true,
-        needsEmailConfirmation: Boolean(data.user && !data.session),
-        message: data.session ? 'Conta criada com sucesso.' : 'Conta criada. Confirme seu e-mail para concluir o acesso.',
-      };
+      const { data, error } = await supabase.auth.signUp(registrationOptions(input, window.location.origin));
+      if (error) throw error;
+      const result = registrationResult(data.user, data.session);
+      if (result.ok && data.session) await adoptSession(data.session);
+      return result;
     } catch (error) {
       return { ok: false, message: normalizeError(error) };
     }

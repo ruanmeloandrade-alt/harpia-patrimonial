@@ -3,21 +3,10 @@ import { useAuth } from '../../core/auth/AuthProvider';
 import { useAppRouter } from '../../core/router/router';
 import {internalPath} from '../../core/router/crm-routes';
 import {clientDestination,clientContact} from '../../core/auth/clientAccess';
+import { FullPageState } from '../../shared/components/FullPageState';
 import { AuthCard } from './AuthCard';
 
-export interface ClientRegistrationEvent {
-  fullName: string;
-  email: string;
-  whatsapp: string;
-}
-
-export interface RegisterPageProps {
-  onClientRegistered?: (event: ClientRegistrationEvent) => void | Promise<void>;
-}
-
-
-
-export function RegisterPage({ onClientRegistered }: RegisterPageProps = {}) {
+export function RegisterPage() {
   const auth = useAuth();
   const { navigate, search } = useAppRouter();
   const [fullName, setFullName] = useState('');
@@ -35,11 +24,10 @@ export function RegisterPage({ onClientRegistered }: RegisterPageProps = {}) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || auth.loading || auth.isAuthenticated || message) return;
     setError(null);
-    setMessage(null);
     if (password.length < 8) return setError('A senha precisa ter pelo menos 8 caracteres.');
-    if(busy)return;
-    let normalizedRegistration:ClientRegistrationEvent;
+    let normalizedRegistration:ReturnType<typeof clientContact>;
     try{normalizedRegistration=clientContact(fullName,email,whatsapp)}catch(e){return setError(e instanceof Error?e.message:'Confira os campos.')}
     setBusy(true);
     const result = await auth.signUpClient({ ...normalizedRegistration, password });
@@ -49,28 +37,22 @@ export function RegisterPage({ onClientRegistered }: RegisterPageProps = {}) {
       return setError(result.message || 'Não foi possível criar sua conta.');
     }
 
-    let crmSyncFailed = false;
-    if (onClientRegistered) {
-      try {
-        await onClientRegistered(normalizedRegistration);
-      } catch {
-        crmSyncFailed = true;
-      }
-    }
-
+    setPassword('');
     setBusy(false);
-
     if (result.needsEmailConfirmation) {
-      const confirmationMessage = result.message || 'Confirme seu e-mail para continuar.';
-      return setMessage(
-        crmSyncFailed
-          ? `${confirmationMessage} O cadastro foi criado, mas o atendimento ainda não foi sincronizado com o CRM.`
-          : `${confirmationMessage} Depois da confirmação, entre por esta mesma tela para voltar ao ponto em que estava.`,
-      );
+      setMessage(result.message || 'Confirme seu e-mail antes de entrar.');
+      return;
     }
-
     navigate(returnTo, { replace: true });
   }
+
+  if (auth.loading) return <FullPageState title="Verificando sua sessão" />;
+  if (auth.isAuthenticated && !busy) return <FullPageState
+    title="Você já está conectado"
+    description="Para cadastrar outra pessoa e manter esta sessão, use um perfil separado do navegador."
+    actionHref={auth.isInternalUser ? '/interno' : '/cliente'} actionLabel="Voltar à minha conta" />;
+  if (message) return <FullPageState title="Confira seu e-mail" description={message}
+    actionHref={loginHref} actionLabel="Entrar depois da confirmação" />;
 
   return (
     <AuthCard
@@ -81,7 +63,6 @@ export function RegisterPage({ onClientRegistered }: RegisterPageProps = {}) {
       submitLabel="Criar minha conta"
       busy={busy}
       error={!auth.configurationReady ? 'O backend dedicado da Hárpia ainda não foi conectado.' : error}
-      message={message}
       footerText="Já possui conta?"
       footerHref={loginHref}
       footerLabel="Entrar"

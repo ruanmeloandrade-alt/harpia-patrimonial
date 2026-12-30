@@ -6,8 +6,8 @@ const { stripTypeScriptTypes } = require('node:module');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const read = path => readFileSync(path,'utf8');
-const migration = read('supabase/migrations/20261230173800_harpia_client_signup.sql');
-const rollback = read('supabase/rollback/20261230173800_harpia_client_signup.sql');
+const migration = read('supabase/migrations/20261230174147_harpia_client_signup.sql');
+const rollback = read('supabase/rollback/20261230174147_harpia_client_signup.sql');
 const profile = read('supabase/schema/core_auth.sql').match(/create or replace function private\.handle_new_auth_user\(\)[\s\S]*?execute function private\.handle_new_auth_user\(\);/i)[0];
 const ingest = read('supabase/migrations/20261017230346_owner_property_registration_notes.sql');
 const fixture = [

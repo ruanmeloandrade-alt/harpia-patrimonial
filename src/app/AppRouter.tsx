@@ -13,7 +13,6 @@ import { FullPageState } from '../shared/components/FullPageState';
 import { InternalShell } from '../shared/components/InternalShell';
 import { TutorialsPage } from '../features/tutorials/TutorialsPage';
 import { IntegratedPublicExperience } from './IntegratedPublicExperience';
-import { ingestPublicLead } from './integrations/publicLeadIngest';
 import {
   IntegratedAutomations,
   IntegratedCalendar,
@@ -44,22 +43,7 @@ export function AppRouter() {
   const pathname = rawPathname !== '/' ? rawPathname.replace(/\/+$/, '') : '/';
 
   if (pathname === '/entrar') return <LoginPage />;
-  if (pathname === '/cadastro') {
-    return (
-      <RegisterPage
-        onClientRegistered={async ({ fullName, email, whatsapp }) => {
-          await ingestPublicLead({
-            contact: { name: fullName, email, whatsapp },
-            origin: 'site',
-            action: 'account_created',
-            page: '/cadastro',
-            occurredAt: new Date().toISOString(),
-            metadata: { source: 'client-signup' },
-          });
-        }}
-      />
-    );
-  }
+  if (pathname === '/cadastro') return <RegisterPage />;
   if (pathname === '/recuperar-senha') return <RecoverPasswordPage />;
   if (pathname === '/nova-senha') return <TeamAccess recovery />;
   if (pathname === '/conta') {
