@@ -10,7 +10,7 @@ import { DashboardHeader } from './DashboardHeader';
 import { DashboardPeriodPicker, buildPreset } from './DashboardPeriodPicker';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../shared/crm/dialog';
 import { Button } from '../../shared/crm/button';
-import { Settings2 } from 'lucide-react';
+import { IndicatorOptions } from './IndicatorOptions';
 import { requireSupabase } from '../../core/supabase/client';
 import '../agenda/agenda.css';
 import { useEffect, useState } from 'react';
@@ -49,7 +49,7 @@ const defaults: Key[] = ['leads','sales','conversionRate','pipelineValue','propo
 function readPreferences(pref:string): Key[] {
   try {
     const raw = JSON.parse(localStorage.getItem(pref) || localStorage.getItem(legacyKey) || '[]');
-    const valid = Array.isArray(raw) ? keys.filter((key) => raw.includes(key)) : [];
+    const valid = Array.isArray(raw) ? [...new Set(raw.filter((key): key is Key => keys.includes(key)))] : [];
     if (valid.length) return valid;
   } catch {
     /* Sem armazenamento, manter a seleção em memória. */
@@ -107,16 +107,33 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
   const [period,setPeriod]=useState(()=>buildPreset('30d'));
   const [last,setLast]=useState(()=>new Date().toISOString());
   const [syncError,setSyncError]=useState(false);
-  const pref=legacyKey+':'+useAuth().user?.id;
+  const uid=useAuth().user?.id;
+  const pref=legacyKey+':'+uid;
   const [selected, setSelected] = useState(()=>readPreferences(pref));
   const [draft, edit] = useState<Key[]>();
-  const uid=useAuth().user?.id;
+  const [focusKey, focus] = useState<Key>();
+  const [previous, remember] = useState<Key[]>();
+  useEffect(()=>{
+    setSelected(readPreferences(pref)); edit(undefined); remember(undefined); focus(undefined);
+  },[pref]);
   const runtime=usePlatformRuntime();
   const [client]=useState(()=>new QueryClient({defaultOptions:{mutations:{retry:false}}}));
   const [details,showDetails]=useState<Key|null>(null);
   const leads=details&&runtime.crmService?indicatorLeads(runtime.crmService.snapshot(),runtime.assignees,details,period):[];
   const [comparing,setComparing]=useState(false);
   const [warning, warn] = useState(false);
+  function save(next:Key[],undo?:Key[]){
+    if(!next.length)return;
+    try {
+      if (!uid) throw Error('Sem usuário ativo');
+      localStorage.setItem(pref, JSON.stringify(next));
+      warn(false);
+    } catch { warn(true); }
+    setSelected(next);
+    remember(undo);
+    edit(undefined);
+    focus(undefined);
+  }
   useEffect(() => {
     let active = true,
       seq = 0;
@@ -177,18 +194,19 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
       <ComparisonBuilderDialog open={comparing} onOpenChange={setComparing}/>
       <div className="hp-agenda">
        <DashboardHeader metrics={{read_status:error||syncError?'error':snapshot?'success':'loading',read_at:last,period_label:period.label,leads_loaded:snapshot?.commercialAvailability.leads?snapshot.commercial.leads:0}}
-         onSync={()=>refresh(n=>n+1)} onEdit={()=>edit(selected)} onPrint={()=>window.print()} syncBusy={!snapshot&&!error}
+         onSync={()=>refresh(n=>n+1)} onEdit={()=>{focus(undefined);edit(selected)}} onPrint={()=>window.print()} syncBusy={!snapshot&&!error}
          syncMessage={syncError?'Falha ao conferir o período. Atualize a consulta.':undefined}
          periodSlot={<DashboardPeriodPicker value={period} onChange={setPeriod}/>}/>
       </div>
       {draft && (
         <Dialog open onOpenChange={o=>{if(!o)edit(undefined)}}><DialogContent className="sm:max-w-3xl max-h-[92dvh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Editar dashboard</DialogTitle><DialogDescription>Indicadores no painel</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Personalizar painel</DialogTitle><DialogDescription>Adicionar KPIs à Dashboard</DialogDescription></DialogHeader>
           <fieldset className="grid gap-3 sm:grid-cols-2">
-          {keys.map((key) => (
-            <label key={key}>
+          {(focusKey?[focusKey,...keys.filter(k=>k!==focusKey)]:keys).map((key) => (
+            <label key={key} className="flex items-center gap-2">
               <input
                 type="checkbox"
+                autoFocus={key===focusKey}
                 checked={draft.includes(key)}
                 onChange={() => edit(draft.includes(key) ? draft.filter((k) => k !== key) : [...draft, key])}
               />
@@ -196,20 +214,9 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
             </label>
           ))}
           </fieldset><div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" disabled={cards.length<2} onClick={()=>{edit(undefined);setComparing(true)}}>Novo gráfico comparativo</Button><Button variant="outline" onClick={()=>edit(undefined)}>Cancelar</Button><Button disabled={!draft.length}
-            onClick={() => {
-              try {
-                localStorage.setItem(pref, JSON.stringify(draft));
-                warn(false);
-              } catch {
-                warn(true);
-              }
-              setSelected(draft);
-              edit(undefined);
-            }}
-          >
-            Salvar alterações</Button></div></DialogContent></Dialog>
+          <Button variant="outline" disabled={cards.length<2} onClick={()=>{edit(undefined);setComparing(true)}}>Novo gráfico comparativo</Button><Button variant="outline" onClick={()=>edit(undefined)}>Cancelar</Button><Button disabled={!draft.length} onClick={()=>save(draft)}>Salvar ({draft.length})</Button></div></DialogContent></Dialog>
       )}
+      {previous && <div className="hp-agenda" role="status">Indicador removido. <Button variant="link" onClick={()=>save(previous)}>Desfazer</Button></div>}
       {warning && <p role="status">A seleção vale apenas até recarregar a página.</p>}
       {error ? (
         <p role="alert">Falha ao consultar a carteira. Tente atualizar.</p>
@@ -221,7 +228,8 @@ export function PortfolioBoard({ catalogRepository, commercialProvider }: Props)
             {selected.map((key) => {
               const value = cardValue(snapshot, key);
               return (
-                <article key={key}><button className="hp-kpi-config" aria-label="Configurar indicador" title="Configurar indicador" onClick={()=>edit(selected)}><Settings2 size={15}/></button>
+                <article key={key}><IndicatorOptions label={labels[key]} onConfigure={()=>{focus(key);edit(selected)}}
+                  onRemove={selected.length>1?()=>save(selected.filter(k=>k!==key),selected):undefined}/>
                   {leadIndicators.has(key)&&value!==null&&runtime.crmService?
                     <button type="button" className="hp-kpi-detail" aria-label={'Detalhar '+labels[key]} onClick={()=>showDetails(key)}>
                      <small>{labels[key]}</small><strong>{value}</strong>
