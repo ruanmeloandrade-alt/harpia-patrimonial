@@ -2,7 +2,9 @@ import { SavedAudiences } from './SavedAudiences';
 import { useState } from 'react';
 import { AppLink } from '../../core/router/router';
 import type { CrmState } from './domain';
-import { emptyFilters, previewAudience, type Filters } from './audience';
+import {AudienceFilters} from './AudienceFilters';
+import {useAudienceFacts} from './useAudienceFacts';
+import { emptyFilters, audienceIssue, previewAudience, type Filters } from './audience';
 import './list-board.css';
 import '../dashboard/portfolio-board.css';
 
@@ -21,92 +23,32 @@ export function AudienceWorkspace({
   canManage: boolean;
 }) {
   const [filters, change] = useState(emptyFilters);
+  const {facts,retry}=useAudienceFacts(state,canInbox);
   const [page, setPage] = useState(0);
   function update(key: keyof Filters, value: string) {
     change((f) => ({
       ...f,
       [key]: value,
       ...(key === 'pipeline' ? { stage: '' } : {}),
-      ...(key === 'field' ? { value: '' } : {}),
+      ...(key === 'field' ? { value: '',fieldOp:'' } : {}),
+      ...(key === 'tags' ? {tag:''} : {}),
+      ...(key==='fieldOp'&&['exists','empty'].includes(value)?{value:''}:{}),
     }));
     setPage(0);
   }
-  function select(label: string, key: keyof Filters, options: Choice[]) {
-    return (
-      <label>
-        {label}
-        <select value={filters[key]} onChange={(e) => update(key, e.target.value)}>
-          <option value="">Todos</option>
-          {options.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.name}
-            </option>
-          ))}
-        </select>
-      </label>
-    );
-  }
-  const invalid = filters.from && filters.to && filters.from > filters.to;
-  const rows = invalid ? [] : previewAudience(state, filters);
+  const invalid=audienceIssue(filters,facts);
+  const rows = invalid ? [] : previewAudience(state,filters,Date.now(),facts);
   const last = Math.max(0, Math.ceil(rows.length / 40) - 1);
   const current = Math.min(page, last);
   const unique = rows.filter((r) => r.status === 'Número único').length;
-  const sources = [...new Set(state.leads.map((l) => l.source).filter((v): v is string => Boolean(v)))].map(
-    (id) => ({ id, name: id }),
-  );
   return (
     <section>
-      <SavedAudiences state={state} canManage={canManage} invalid={!!invalid} filters={filters} apply={f=>{change(f);setPage(0)}}>
-      <button onClick={()=>{change(emptyFilters);setPage(0)}}>Limpar filtros</button>
-      <fieldset>
-        <legend>Segmentação de contatos</legend>
-        <label>
-          Busca
-          <input type="search" value={filters.search} onChange={(e) => update('search', e.target.value)} />
-        </label>
-        {select('Funil', 'pipeline', state.pipelines)}
-        {select(
-          'Etapa',
-          'stage',
-          state.stages.filter((s) => !filters.pipeline || s.pipelineId === filters.pipeline),
-        )}
-        {select('Origem', 'source', sources)}
-        {select('Responsável', 'owner', owners)}
-        {select('Tag', 'tag', state.tags)}
-        {select('Contato', 'contact', [
-          { id: 'email', name: 'Com e-mail' },
-          { id: 'phone', name: 'Com telefone' },
-        ])}
-        {select('Tarefas', 'task', [
-          { id: 'open', name: 'Pendentes' },
-          { id: 'done', name: 'Concluídas' },
-          { id: 'overdue', name: 'Atrasadas' },
-          { id: 'none', name: 'Sem tarefas' },
-        ])}
-        {select(
-          'Campo preenchido',
-          'field',
-          state.customFieldDefinitions.filter((d) => d.active),
-        )}
-        {filters.field && (
-          <label>
-            Contém
-            <input type="search" value={filters.value} onChange={(e) => update('value', e.target.value)} />
-          </label>
-        )}
-        <label>
-          Cadastro desde
-          <input type="date" value={filters.from} onChange={(e) => update('from', e.target.value)} />
-        </label>
-        <label>
-          Até
-          <input type="date" value={filters.to} onChange={(e) => update('to', e.target.value)} />
-        </label>
-      </fieldset>
-      </SavedAudiences>
+    <SavedAudiences state={state} canManage={canManage} invalid={invalid} facts={facts} filters={filters} apply={f=>{change(f);setPage(0)}}>
+      <AudienceFilters state={state} owners={owners} canInbox={canInbox} filters={filters} facts={facts} update={update} retry={retry} reset={()=>{change(emptyFilters);setPage(0)}}/>
+    </SavedAudiences>
       <div className="hp-board hp-activity hp-audience">
       {invalid ? (
-        <p role="alert">O início precisa ser anterior ou igual ao fim.</p>
+        <p role="alert">{invalid}</p>
       ) : (
         <>
           <p role="status">

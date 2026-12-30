@@ -6,7 +6,8 @@ import {AppLink} from '../../core/router/router';
 import {Button} from '../../shared/crm/button';
 import {Input} from '../../shared/crm/input';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '../../shared/crm/dialog';
-import {previewAudience} from './audience';
+import type {AudienceFacts} from './audienceFacts';
+import {previewAudience,audienceIssue} from './audience';
 import type { CrmState } from './domain';
 import '../agenda/agenda.css';
 import {useEffect, useState} from "react";
@@ -26,7 +27,7 @@ function normalize(input:unknown): Filters {
  }
  return filters;
 }
-export function SavedAudiences({filters,apply,canManage,invalid,state,children}:{state:CrmState;children:ReactNode;filters:Filters;apply:(f:Filters)=>void;canManage:boolean;invalid:boolean}){
+export function SavedAudiences({filters,apply,canManage,invalid,state,children,facts}:{facts:AudienceFacts;state:CrmState;children:ReactNode;filters:Filters;apply:(f:Filters)=>void;canManage:boolean;invalid:string}){
  const auth=useAuth();
  const [creatorOpen,setCreatorOpen]=useState(false),[audienceQuery,setAudienceQuery]=useState(''),[description,setDescription]=useState('');
  const [loading,setLoading]=useState(true);
@@ -34,6 +35,7 @@ export function SavedAudiences({filters,apply,canManage,invalid,state,children}:
  const [selected,setSelected]=useState<Item|null>(null);
  const [name,setName]=useState('');
  const [busy,setBusy]=useState(false);
+ const [calculated,calculate]=useState<string|null>(null);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
  const [reload,refresh]=useState(0);
@@ -49,11 +51,12 @@ export function SavedAudiences({filters,apply,canManage,invalid,state,children}:
    return ()=>{active=false};
  },[reload]);
  function select(row:Item|null) {
+   calculate(null);
    setSelected(row);setDescription(row?.filters.description||"");setName(row?.name||"");setError("");setNotice("");
    apply(row?normalize(row.filters):{...emptyFilters});
  }
  async function save(mode:"save"|"archive"|"restore") {
-   if(busy || !canManage || (!selected && mode!=="save"))return;
+   if(busy || !canManage || (!selected && mode!=="save") || (mode==='save'&&(!reviewed||name.trim().length<2)))return;
    setBusy(true);setNotice("");setError("");
    try {
      const values=mode==="save"?{name:name.trim(),filters:{...filters,description:description.trim()}}:{archived:mode==="archive"};
@@ -69,9 +72,14 @@ export function SavedAudiences({filters,apply,canManage,invalid,state,children}:
  }
  const audiences=items.filter(i=>!i.archived||canManage);
  const filteredAudiences=audiences.filter(i=>(i.name+' '+(i.filters.description||'')).toLocaleLowerCase().includes(audienceQuery.trim().toLocaleLowerCase()));
- const counts=new Map(audiences.map(i=>[i.id,previewAudience(state,normalize(i.filters)).length]));
+ const counts=new Map(audiences.map(i=>{
+   const current=normalize(i.filters);
+   return [i.id,audienceIssue(current,facts)?null:previewAudience(state,current,Date.now(),facts).length] as const;
+ }));
  const totalLeads=audiences.reduce((n,i)=>n+(i.archived?0:counts.get(i.id)??0),0);
- const visible=invalid?[]:previewAudience(state,filters);
+ const visible=invalid?[]:previewAudience(state,filters,Date.now(),facts);
+ const signature=JSON.stringify([filters,visible.map(r=>[r.lead.id,r.status,r.lead.updatedAt])]);
+ const reviewed=!invalid&&calculated===signature;
  const [prior,setPrior]=useState<Item|null>(null);
  function open(item:Item|null){setPrior(selected);select(item);setCreatorOpen(true)}
  function close(){select(prior);setCreatorOpen(false)}
@@ -129,7 +137,7 @@ export function SavedAudiences({filters,apply,canManage,invalid,state,children}:
                 </div>
               </div>
 {loading?<p role="status" className="p-5 text-sm">Carregando públicos…</p>:filteredAudiences.length===0?<p className="p-5 text-sm">Nenhum público encontrado.</p>:filteredAudiences.map(i=><div key={i.id} className="flex flex-wrap items-center justify-between p-4 gap-2 border-b">
- <div className="min-w-0"><strong className="text-sm">{i.archived?'Arquivado · ':''}{i.name}</strong><p className="text-xs text-muted-foreground">{i.filters.description} · {counts.get(i.id)} contatos</p></div>
+ <div className="min-w-0"><strong className="text-sm">{i.archived?'Arquivado · ':''}{i.name}</strong><p className="text-xs text-muted-foreground">{i.filters.description} · {counts.get(i.id)===null?'Dados pendentes':counts.get(i.id)+' contatos'}</p></div>
  <div className="flex flex-wrap gap-2">
  {!i.archived&&<Button size="sm" variant={selected?.id===i.id?'default':'outline'} onClick={()=>select(i)}>Selecionar</Button>}
  <Button size="sm" variant="outline" onClick={()=>{refresh(i=>i+1);select(i)}} title="Recalcular público" aria-label="Recalcular público"><RefreshCw/></Button>
@@ -138,7 +146,7 @@ export function SavedAudiences({filters,apply,canManage,invalid,state,children}:
  </section>
  {canManage&&auth.user&&auth.hasPermission('inbox.manage')&&<MassBroadcastPanel key={auth.user.id}
      audiences={audiences.filter(a=>!a.archived)} reload={reload}
-     recipients={id=>{const item=audiences.find(a=>a.id===id&&!a.archived);return item?previewAudience(state,normalize(item.filters)).filter(r=>r.status==='Número único').map(r=>r.lead.id):[]}}/>}
+     recipients={id=>{const item=audiences.find(a=>a.id===id&&!a.archived);return item?previewAudience(state,normalize(item.filters),Date.now(),facts).filter(r=>r.status==='Número único').map(r=>r.lead.id):[]}}/>}
  <Dialog open={creatorOpen} onOpenChange={o=>{if(!o&&!busy)close()}}>
       <DialogContent className="sm:max-w-5xl max-h-[92vh] overflow-hidden p-0 flex flex-col">
         <DialogHeader className="px-6 pt-5 pb-3 border-b border-border">
@@ -157,14 +165,15 @@ export function SavedAudiences({filters,apply,canManage,invalid,state,children}:
  <div className="hp-audience">{children}</div>
  </div>
  <aside className="p-5 space-y-3"><h3 className="text-sm font-semibold">Prévia do público</h3>
- {invalid?<p role="alert">Confira o intervalo de datas.</p>:<><p>{visible.length} contatos</p><p>{visible.filter(v=>v.status==='Número único').length} números únicos</p>
+ {invalid?<p role="alert">{invalid}</p>:!reviewed?<p role="status" className="text-sm text-muted-foreground">Clique em Calcular para conferir os contatos antes de salvar.</p>:<><p>{visible.length} contatos</p><p>{visible.filter(v=>v.status==='Número único').length} números únicos</p>
  {visible.slice(0,10).map(r=><div key={r.lead.id} className="border-b py-2 text-xs">{r.lead.name}</div>)}</>}
  </aside></div>
  {error&&<p role="alert" className="px-6">{error}</p>}
  <div className="flex flex-wrap justify-end gap-2 px-6 py-3 border-t border-border">
- {selected&&<Button variant="outline" disabled={busy} onClick={()=>void save(selected.archived?'restore':'archive')}>{selected.archived?'Restaurar público':'Arquivar público'}</Button>}
+ {!selected?.archived&&<Button type="button" variant="outline" disabled={busy||!!invalid} onClick={()=>calculate(signature)}>Calcular</Button>}
+           {selected&&<Button variant="outline" disabled={busy} onClick={()=>void save(selected.archived?'restore':'archive')}>{selected.archived?'Restaurar público':'Arquivar público'}</Button>}
  <Button variant="outline" disabled={busy} onClick={close}>Cancelar</Button>
- {!selected?.archived&&<Button disabled={name.trim().length<2||busy||invalid} onClick={()=>void save("save")}>{selected?'Salvar alterações':'Criar público'}</Button>}</div>
+ {!selected?.archived&&<Button disabled={name.trim().length<2||busy||!reviewed} onClick={()=>void save("save")}>{selected?'Salvar alterações':'Criar público'}</Button>}</div>
  </DialogContent></Dialog>
  </div></div>;
 }
