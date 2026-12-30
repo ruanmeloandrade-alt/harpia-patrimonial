@@ -4,6 +4,7 @@ import { AppLink, useAppRouter } from "../../core/router/router";
 import { useAuth } from "../../core/auth/AuthProvider";
 import { Input } from "../../shared/crm/input";
 import { Button } from "../../shared/crm/button";
+import {OpenAISettings} from '../integrations/OpenAISettings';
 import { WhatsAppConnectPanel } from "../integrations/WhatsAppConnectPanel";
 import { NoticeSettings } from "./CalendarNoticePopup";
 import { normalizeOrganizationPreferences, type OrganizationSettings, type BusinessHoursSchedule, type OrganizationPreferences } from "./core/settings-service";
@@ -58,6 +59,7 @@ export function SettingsHome({settings,loading,error,onSave,advanced,users,integ
               <p className="text-sm text-muted-foreground">Conecte seu número ao CRM pelo WhatsApp Web.</p>
               <Button type="button" onClick={() => setWhatsappOpen(true)}>Conectar por QR Code</Button>
             </div>}
+            <OpenAISettings/>
             <div className="space-y-2 rounded-lg border border-border p-4">
               <h3 className="font-medium">Canais e serviços</h3>
               <Button type="button" variant="outline" onClick={integrations}>Gerenciar integrações</Button>

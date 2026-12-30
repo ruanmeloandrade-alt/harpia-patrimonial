@@ -1,3 +1,4 @@
+import {OpenAISettings} from './OpenAISettings';
 import { WhatsAppChannels } from './WhatsAppChannels';
 import { useCallback, useEffect, useState } from 'react';
 import { useF05StorageListener } from '../automations/useF05StorageListener';
@@ -67,6 +68,7 @@ export function IntegrationsWorkspace({ canManage = false }: IntegrationsWorkspa
     </header>
 
 
+    <div className="hp-agenda"><OpenAISettings/></div>
     {canManage && <WhatsAppChannels />}
     <div className="f05-subheader">
       <div>
