@@ -383,3 +383,11 @@ Briefing original de 02/12 lido na íntegra. O pedido posterior de 11/12 prevale
 - Testes locais com dados sintéticos em scripts/qa-operations.sh, scripts/qa-crm-migration.sh e scripts/qa-migration-shell.sh. Executar com bash e CHROMIUM configurado. Executar npm run typecheck, npm run build e python scripts/qa-internal-rollback.py com origin/gh-pages atualizado. O ensaio usa diretórios temporários, compara todos os arquivos por SHA-256 e não publica.
 - Antes da troca, preservar a árvore de Pages e seus imóveis estáticos, comparar com o catálogo autorizado e validar a publicação de imóveis em homologação. Nunca substituir a árvore pública pelo dist inteiro.
 - Exigir restauração isolada de banco, Auth e objetos de Storage com inventário por bucket, conferência de conteúdo, permissões e vínculos, acesso por perfis de teste, fluxos do cliente e ensaio de retorno. O teste de arquivos do site não cobre esses dados. Não publicar enquanto houver divergência ou módulo obrigatório sem homologação.
+
+## CRM da Hárpia em 30/12/2026
+
+**Publicado com aceite parcial** na revisão `321f028cd` da branch `migration/harpia-grupos-20261229`. O host definitivo é [crm.harpiapatrimonial.com](https://crm.harpiapatrimonial.com/auth). O [registro de validação](./VERIFICACAO-HARPIA-30-12.md) reúne evidências, pendências, contagens e opção de retorno.
+
+- A entrada diferencia equipe e cliente. O funil mostra os contatos sem etapa e inclui esses registros nos totais.
+- Dashboard, Inbox e SalesBot receberam ajustes nos controles do painel, ditado, resolução, importação e gatilhos.
+- 46 testes de lógica e sete cenários do formulário passaram de forma isolada. NÃO VERIFICADO o cadastro real completo, o comparativo visual autenticado ou a entrega funcional integral. Sem alterações no site, dados de clientes ou conector WhatsApp.
