@@ -97,6 +97,11 @@ Deno.serve(async (req) => {
   const whatsapp = normalizeWhatsapp(contact.whatsapp);
   const origin = clean(body.origin || 'site', 120) || 'site';
   const action = clean(body.action, 120);
+  // Registration belongs to the authenticated client portal only. Old or
+  // cached public forms must never create an anonymous registration lead.
+  if (action === 'account_created') {
+    return response({ ok: false, message: 'Confirme seu e-mail e entre na área do cliente para sincronizar o atendimento.' }, 409);
+  }
   const page = clean(body.page, 500);
   const occurredAt = normalizeOccurredAt(body.occurredAt);
   const interest = normalizeInterest(body.interest);

@@ -3,7 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.116.0';
 const headers = {
   'Content-Type': 'application/json',
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-harpia-signup',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -61,6 +61,28 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const clientId = identity.user.id;
+
+  // Run only after Auth.getUser and the active client profile check above.
+  // Body fields cannot choose the account, lead, email or phone number.
+  const syncFailure = () => response({
+    ok: false,
+    message: 'Sua conta está cadastrada, mas o atendimento ainda não foi sincronizado. Tente entrar novamente sem criar outra conta.',
+  }, 503);
+  try {
+    const { data: registration, error } = await admin.rpc('sync_harpia_client_signup', {
+      p_client_id: clientId,
+    });
+    if (error || !registration) return syncFailure();
+    if (registration.state === 'confirm') {
+      return response({ ok: false, message: 'Confirme seu e-mail antes de continuar.' }, 403);
+    }
+    if (!['linked', 'existing'].includes(registration.state)) return syncFailure();
+    if (req.headers.get('x-harpia-signup') === 'sync') {
+      return response({ ok: true, state: registration.state });
+    }
+  } catch {
+    return syncFailure();
+  }
 
   const [
     preferencesResult,
