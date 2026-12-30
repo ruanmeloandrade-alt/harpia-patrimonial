@@ -391,3 +391,12 @@ Briefing original de 02/12 lido na íntegra. O pedido posterior de 11/12 prevale
 - A entrada diferencia equipe e cliente. O funil mostra os contatos sem etapa e inclui esses registros nos totais.
 - Dashboard, Inbox e SalesBot receberam ajustes nos controles do painel, ditado, resolução, importação e gatilhos.
 - 46 testes de lógica e sete cenários do formulário passaram de forma isolada. NÃO VERIFICADO o cadastro real completo, o comparativo visual autenticado ou a entrega funcional integral. Sem alterações no site, dados de clientes ou conector WhatsApp.
+
+## Ajustes do CRM após a conferência autenticada de 30/12/2026
+
+**Publicado com conferência visual pendente** na revisão `fab01b25e`. [Relatório da revisão](./VALIDACAO-CRM-30-12-LF3.md).
+
+- Visão comercial e dados financeiros configuráveis, mantendo os gráficos de imóveis.
+- Segmentação completa do formulário solicitado com cálculo prévio e controle de mudança de seleção.
+- Conexão manual de OpenAI exclusiva da Hárpia. Nenhuma chave cadastrada, nenhum teste pago.
+- 75 testes Node na imagem, checagem de tipos, compilação e HTTP local concluídos. NÃO VERIFICADO o ciclo real de cadastro ou a equivalência visual integral da nova revisão.
