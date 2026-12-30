@@ -1,3 +1,4 @@
+import { DictationButton } from './DictationButton';
 import { WhatsAppGroups, ReactionBar, useReactions } from './WhatsAppHistory';
 import { CreateGroup } from './CreateGroup';
 import { OriginPicker } from './OriginPicker';
@@ -90,6 +91,8 @@ export function InboxWorkspace({
     return ()=>document.removeEventListener('keydown',close);
   },[emojiOpen]);
   const [recording, setRecording] = useState(false);
+  const [dictating, setDictating] = useState(false);
+  const [requestingMic, setRequestingMic] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const activeThread = useRef<string | undefined>(undefined);
   useEffect(()=>{ activeThread.current=selectedConversationId; return ()=>{activeThread.current=undefined;}; },[selectedConversationId]);
@@ -297,7 +300,7 @@ export function InboxWorkspace({
 
   const submitText = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedConversation || textBusy) return;
+    if (!canManageInbox || !selectedConversation || textBusy || dictating || recording || requestingMic || mediaBusy) return;
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     const text = String(form.get('message') ?? '').trim();
@@ -328,7 +331,7 @@ export function InboxWorkspace({
     file: File,
     forcedType?: Exclude<MessageType, 'text' | 'form' | 'internal_note'>,
   ) => {
-    if (!selectedConversation) return;
+    if (!canManageInbox || !selectedConversation || dictating || textBusy || mediaBusy) return;
     const type = forcedType ?? mediaTypeFromMime(file.type);
     if (!type) throw new Error('Formato de arquivo não suportado pela Inbox.');
 
@@ -398,13 +401,14 @@ export function InboxWorkspace({
   };
 
   const startRecording = async () => {
-    if (!selectedConversation || mediaBusy || textBusy) return;
+    if (!selectedConversation || mediaBusy || textBusy || requestingMic || dictating || !canManageInbox) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setFeedback('Este navegador não permite gravar áudio pela Inbox.');
       return;
     }
 
     try {
+      setRequestingMic(true);
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (activeThread.current !== selectedConversation.id || recorderRef.current) { stream.getTracks().forEach(t=>t.stop()); return; }
 
@@ -471,7 +475,7 @@ export function InboxWorkspace({
       recorderRef.current = null;
       setRecording(false);
       setFeedback(error instanceof Error ? error.message : 'Permissão de microfone não concedida.');
-    }
+    } finally { setRequestingMic(false); }
   };
 
   const toggleRecording = () => {
@@ -697,7 +701,7 @@ export function InboxWorkspace({
         </section>}
         <div className={styles.hpBar}>
          {['Todos','Não lidas','Favoritas','Abertos','Aguardando','Etiquetas','Fechados'].map(t=><button key={t} type="button" aria-pressed={t===tab} onClick={()=>{lists.setTab(t);setChecked([])}}>{t}</button>)}
-         {canManageInbox && <button type="button" disabled={busy||recording||mediaBusy||textBusy} aria-pressed={false}
+         {canManageInbox && <button type="button" disabled={busy||recording||dictating||requestingMic||mediaBusy||textBusy} aria-pressed={false}
            onClick={()=>{setGroupsOpen(true);setFeedback('');setMenuOpen(false);setChecked([])}}>Grupos</button>}
          {!!lists.labels.length&&<select value={lists.tag} aria-label="Etiquetas" onChange={e=>{lists.setTag(e.target.value);setChecked([])}}><option value="">Todas as etiquetas</option>{lists.labels.map(t=><option key={t}>{t}</option>)}</select>}
         </div>
@@ -950,7 +954,7 @@ export function InboxWorkspace({
                 <button type="button" className={styles.threadIcon} aria-label={profileVisible?'Ocultar perfil do lead':'Ver perfil do lead'} title={profileVisible?'Ocultar perfil':'Ver perfil do lead'} aria-pressed={profileVisible} onClick={()=>setProfileVisible(v=>!v)}><UserRound size={18}/></button>
                 <button type="button" className={styles.threadIcon} aria-label="Buscar na conversa" title="Buscar na conversa" aria-pressed={finding} onClick={()=>find(v=>!v)}><Search size={18}/></button>
                 <button type="button" className={styles.threadIcon} aria-label="Favoritar conversa" title="Favoritar conversa neste navegador" aria-pressed={lists.favorite(selectedConversation.id)} onClick={()=>lists.toggleFavorite(selectedConversation.id)}><Star size={18} fill={lists.favorite(selectedConversation.id)?'currentColor':'none'}/></button>
-                {canManageInbox&&<button className={styles.whatsappWebButton} disabled={busy} onClick={()=>void applyOne(selectedConversation)}>{lists.info(selectedConversation).closed?'Reabrir':'Fechar'}</button>}
+                {canManageInbox&&<button className={styles.whatsappWebButton} disabled={busy||recording||requestingMic||dictating||mediaBusy||textBusy} onClick={()=>void applyOne(selectedConversation)}>{lists.info(selectedConversation).closed?'Reabrir':'Marcar resolvido'}</button>}
               </div>
               <div className={styles.chatStatusStack}>
                 {automationLabel ? <span className={styles.interactionBadge}>{automationLabel}</span> : null}
@@ -1019,20 +1023,23 @@ export function InboxWorkspace({
             <div className={styles.composerArea}>
               <div className={styles.composerTools}>
                 <div className={'hp-agenda '+styles.inboxMedia}>
-                  <button type="button" className={styles.composerAction} disabled={recording||textBusy} title="Emoji" aria-label="Emoji" aria-expanded={emojiOpen} onClick={()=>setEmojiOpen(o=>!o)}><Smile size={16}/></button>
+                  <button type="button" className={styles.composerAction} disabled={!canManageInbox||recording||textBusy} title="Emoji" aria-label="Emoji" aria-expanded={emojiOpen} onClick={()=>setEmojiOpen(o=>!o)}><Smile size={16}/></button>
                   {emojiOpen&&<EmojiPicker onClose={()=>setEmojiOpen(false)} onPick={value=>{
                     const t=draftRef.current;
                     if(t&&!t.disabled){t.setRangeText(value,t.selectionStart,t.selectionEnd,'end');t.focus();}
                     setEmojiOpen(false);
                   }}/>}
                 </div>
+                {canManageInbox&&<DictationButton key={selectedConversation.id} className={styles.composerAction}
+                  draft={draftRef} active={dictating} busy={mediaBusy||recording||textBusy||requestingMic}
+                  onActive={setDictating} onMessage={setFeedback}/>}
                 {recording&&<button type="button" aria-label="Descartar gravação" title="Descartar gravação" onClick={discardRecording} className={styles.composerAction}><Trash2 size={16}/></button>}
                 <label className={styles.attachButton}>
                   <span>{mediaBusy ? 'Enviando…' : 'Anexar'}</span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,audio/ogg,audio/webm,audio/mpeg,audio/mp4,video/mp4,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/zip,application/octet-stream"
-                    disabled={mediaBusy||recording||textBusy}
+                    disabled={!canManageInbox||mediaBusy||recording||textBusy||dictating||requestingMic}
                     onChange={(event) => { void submitMedia(event); }}
                   />
                 </label>
@@ -1082,27 +1089,27 @@ export function InboxWorkspace({
                 </div>
               )}
 
-              <form className={styles.composer} onSubmit={submitText}>
+              <form key={selectedConversation.id} className={styles.composer} onSubmit={submitText}>
                 <textarea
                   key={selectedConversation.id}
                   ref={draftRef}
                   name="message"
                   rows={2}
                   placeholder="Digite uma mensagem…"
-                  disabled={recording||textBusy}
+                  disabled={!canManageInbox||recording||textBusy}
                 />
                 <button
                   type="button"
                   className={recording ? `${styles.micButton} ${styles.micButtonRecording}` : styles.micButton}
                   onClick={toggleRecording}
-                  disabled={mediaBusy || textBusy}
+                  disabled={!canManageInbox || mediaBusy || textBusy || dictating || requestingMic}
                   aria-label={recording ? 'Enviar áudio' : 'Gravar áudio para enviar'}
                   title={recording ? 'Enviar áudio' : 'Gravar áudio para enviar'}
                 >
                   <span aria-hidden="true">{recording ? '■' : '🎙'}</span>
                   {recording ? <small>{formatRecordingTime(recordingSeconds)}</small> : null}
                 </button>
-                <button type="submit" disabled={mediaBusy || textBusy || recording}>{textBusy ? 'Enviando...' : 'Enviar'}</button>
+                <button type="submit" disabled={!canManageInbox || mediaBusy || textBusy || recording || dictating || requestingMic}>{textBusy ? 'Enviando...' : 'Enviar'}</button>
               </form>
 
             </div>

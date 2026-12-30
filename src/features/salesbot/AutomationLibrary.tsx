@@ -59,9 +59,15 @@ export function AutomationLibrary({bots,canManage,creating,error,refresh,openEdi
             <Upload className="w-3.5 h-3.5" /> Importar
             <input
              type="file"
-             accept="application/json"
+             accept=".json,application/json" disabled={busy||creating} aria-label="Importar SalesBot de um arquivo JSON"
              className="hidden"
-             onChange={(e) => e.target.files?.[0] && importBots(e.target.files[0])}
+             onChange={async e=>{
+                    const file=e.currentTarget.files?.[0];
+                    e.currentTarget.value='';
+                    if(!file||busy||creating)return;
+                    setBusy(true);
+                    try{await importBots(file);}finally{setBusy(false);}
+                  }}
             />
            </label>
            <button
@@ -176,7 +182,7 @@ export function AutomationLibrary({bots,canManage,creating,error,refresh,openEdi
                 <button
                  onClick={() => { exportBot(b); }}
                  className="text-muted-foreground hover:text-primary"
-                 title="Baixar bot" aria-label="Baixar bot"
+                 title="Exportar bot" aria-label="Exportar bot"
                 >
                  <Download className="w-3.5 h-3.5" />
                 </button>
