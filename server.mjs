@@ -88,6 +88,7 @@ app.use('/api',(_,res)=>res.sendStatus(404));
 app.get(['/', '/login'],(req,res)=>res.redirect(302,'/auth'+(req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'')));
 app.get(['/pedidos','/crm/estoque','/crm/produtos'],(_,res)=>res.redirect(302,'/dashboard'));
 app.get('/inbox',(_,res)=>res.redirect(302,'/inbox/leads'));
+app.get('/favicon.ico',(_,res)=>res.sendFile(path.join(dist,'assets/brand/harpia-crest-monochrome-cropped.png')));
 app.use(express.static(dist,{index:false,redirect:false,dotfiles:'deny'}));
 app.get(/.*/,(req,res)=>{
  if(/^\/interno(?:\/|$)/.test(internalPath(req.path))||/^\/(?:sistema|entrar|cadastro|cliente|conta|nova-senha|recuperar-senha)\/?$/.test(req.path))return res.type('html').send(index);

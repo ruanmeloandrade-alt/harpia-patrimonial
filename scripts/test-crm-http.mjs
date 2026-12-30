@@ -19,6 +19,14 @@ try{
   const response=await get('/'+asset);assert.equal(response.status,200);
   assert(readFileSync('dist/'+asset).equals(Buffer.from(await response.arrayBuffer())));
  }
+ const icon=await get('/favicon.ico');
+ assert.equal(icon.status,200);
+ assert.match(icon.headers.get('content-type')||'',/^image\/png/);
+ assert(readFileSync('dist/assets/brand/harpia-crest-monochrome-cropped.png').equals(Buffer.from(await icon.arrayBuffer())));
+ for(const asset of ['harpia-logo-white.svg','assets/brand/harpia-original-white.png','assets/brand/harpia-crest-monochrome-cropped.png']){
+   const response=await get('/'+asset);
+   assert.equal(response.status,200,asset);assert.match(response.headers.get('content-type')||'',/^image\//);
+ }
  const pages=['auth','dashboard','calendario','crm/funis-de-venda','crm/imoveis','crm/condominios','crm/automacoes',
  'inbox/leads','inbox/leads/exemplo','configurar','crm/publicos','crm/leads','tutoriais','cadastro','recuperar-senha',
  'nova-senha','conta','entrar','cliente','interno/automatize','interno/execucoes'];
@@ -30,7 +38,7 @@ try{
  for(const [path,expected] of [['/','/auth'],['/inbox','/inbox/leads'],['/login','/auth'],['/empreendimentos','https://harpiapatrimonial.com/empreendimentos']]){
   const response=await get(path);assert.equal(response.status,302);assert.equal(response.headers.get('location'),expected)
  }
- console.log('Verificação HTTP isolada concluída. 21 rotas, 4 redirecionamentos, 2 APIs protegidas e arquivos JS e CSS idênticos.');
+ console.log('Verificação HTTP isolada concluída. 21 rotas, 4 redirecionamentos, 2 APIs protegidas e arquivos JS e CSS idênticos, ícone e três imagens da marca.');
 }finally{
  child.kill();
 }

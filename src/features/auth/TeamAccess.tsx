@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useAuth} from '../../core/auth/AuthProvider';
 import {AppLink,useAppRouter} from '../../core/router/router';
+import {loginDestination} from '../../core/auth/clientAccess';
 import {internalPath} from '../../core/router/crm-routes';
 import {Button} from '../../shared/crm/button';
 import {Input} from '../../shared/crm/input';
@@ -19,7 +20,7 @@ export function TeamAccess({recovery=false}:{recovery?:boolean}){
  const recoveryReady=auth.loading?null:auth.isAuthenticated&&auth.recoveryMode;
  const invalidLink='O link de recuperação está inválido ou expirou.';
  const next=params.get('next')||'';
- const destination=/^\/[a-zA-Z0-9_/-]+$/.test(next)&&!next.startsWith('//')&&internalPath(next).startsWith('/interno/')&&internalPath(next)!=='/interno/entrar'?next:'/dashboard';
+ const destination=loginDestination(auth.profile,next,internalPath);
  const [email,setEmail]=useState('');
  const [password,setPassword]=useState('');
  const [confirmPassword,setConfirmPassword]=useState('');
@@ -36,7 +37,7 @@ export function TeamAccess({recovery=false}:{recovery?:boolean}){
   return ()=>window.clearTimeout(timeout);
  },[loading]);
  useEffect(()=>{
-  if(!auth.loading&&auth.isAuthenticated&&!isRecovery&&!isForgot&&!loading)navigate(destination,{replace:true});
+  if(!auth.loading&&auth.isAuthenticated&&destination&&!isRecovery&&!isForgot&&!loading)navigate(destination,{replace:true});
  },[auth.loading,auth.isAuthenticated,isRecovery,isForgot,destination,navigate,loading]);
  useEffect(()=>{clearForm()},[mode]);
  async function submit(e:FormEvent<HTMLFormElement>){
@@ -85,6 +86,10 @@ export function TeamAccess({recovery=false}:{recovery?:boolean}){
             {loading ? "Aguarde…" : isRecovery ? "Salvar nova senha" : isForgot ? "Enviar link" : "Entrar"}
           </Button>
           {!isRecovery&&!isForgot&&<div className="flex justify-between gap-3 text-xs"><AppLink className={accessLinkClass} href="/auth?mode=forgot">Esqueci minha senha</AppLink><a className={accessLinkClass} href="https://harpiapatrimonial.com/">Voltar ao site</a></div>}
+          {!isRecovery&&!isForgot&&!auth.isAuthenticated&&<div className="flex flex-wrap justify-between gap-3 text-xs">
+            <AppLink className={accessLinkClass} href="/entrar">Área do cliente</AppLink>
+            <AppLink className={accessLinkClass} href="/cadastro">Criar conta de cliente</AppLink>
+          </div>}
           {isForgot && <button type="button" onClick={returnToLogin} className={accessLinkClass}>Voltar ao login</button>}
         </form>
       )}

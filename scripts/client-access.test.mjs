@@ -1,7 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {activeAccess,clientDestination,clientContact} from '../src/core/auth/clientAccess.ts';
+import {activeAccess,clientDestination,clientContact,loginDestination} from '../src/core/auth/clientAccess.ts';
 import {internalPath} from '../src/core/router/crm-routes.ts';
+
+test('A entrada comum aguarda o perfil e respeita o destino de cada tipo de conta',()=>{
+  assert.equal(loginDestination(null,'/dashboard',internalPath),null);
+  for(const page of ['', '/dashboard', '/crm/automacoes', '/configurar', '/interno/clientes']){
+    assert.equal(loginDestination({account_type:'client'},page,internalPath),'/cliente');
+  }
+  for(const next of ['/auth','/login','/interno/entrar/','//externo.invalid','/cadastro','https://externo.invalid']){
+    assert.equal(loginDestination({account_type:'internal'},next,internalPath),'/dashboard');
+  }
+  assert.equal(loginDestination({account_type:'internal'},'/crm/automacoes',internalPath),'/crm/automacoes');
+});
 
 const admin={id:'team',account_type:'internal',is_active:true};
 const grants=new Set(['crm.manage','inbox.manage']);

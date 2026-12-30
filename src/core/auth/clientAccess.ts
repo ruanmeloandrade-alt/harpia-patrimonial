@@ -8,6 +8,15 @@ export function activeAccess(id:string|undefined,p:UserProfile|null,grants:Reado
   return {profile,permissions,isInternalUser:internal,hasPermission:(key:string)=>permissions.has(key)};
 }
 
+// Não encaminha o cliente para o CRM enquanto o perfil da nova sessão é carregado.
+export function loginDestination(profile: Pick<UserProfile,'account_type'> | null, next:string, route:(path:string)=>string) {
+  if (!profile) return null;
+  if (profile.account_type !== 'internal') return '/cliente';
+  const target=route(next).replace(/\/+$/,'');
+  return /^\/[a-zA-Z0-9_/-]+$/.test(next) && !next.startsWith('//') &&
+    target.startsWith('/interno/') && target!=='/interno/entrar' ? next : '/dashboard';
+}
+
 export function clientDestination(search:string,route:(pathname:string)=>string) {
   const path=new URLSearchParams(search).get('retorno')?.trim();
   if(!path||!path.startsWith('/')||path.startsWith('//')||path.includes('\\'))return '/cliente';
