@@ -39,7 +39,7 @@ export function TutorialsPage() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const supabase=requireSupabase();
-  const canEdit=useAuth().hasPermission('settings.manage');
+  const canEdit=useAuth().hasPermission('tutorials.manage');
   const [message,notify]=useState('');
 
   useEffect(() => {

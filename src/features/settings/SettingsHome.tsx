@@ -47,6 +47,7 @@ export function SettingsHome({settings,loading,error,onSave,advanced,users,integ
         {error&&<p role="alert" className="text-destructive">{error}</p>}
         {settings&&<section className={card}>
           <h2 className="font-semibold">Workspace ativo</h2>
+          {canManage && <p className="text-sm">{auth.hasPermission('tutorials.manage') ? 'Superadministrador · Pode criar e editar tutoriais' : 'Administrador · Pode consultar tutoriais'}</p>}
           <select aria-label="Workspace ativo" className="max-w-full rounded-md border bg-background p-2 text-sm" value={settings.id} disabled>
             <option value={settings.id}>{settings.company_name || "Hárpia Patrimonial"}</option>
           </select>

@@ -21,6 +21,10 @@ scripts/*
 !supabase/rollback/20261230174147_harpia_client_signup.sql
 !supabase/migrations/20261017230346_owner_property_registration_notes.sql
 !supabase/schema/core_auth.sql
+!scripts/test-harpia-access.cjs
+!supabase/migrations/20261229065145_harpia_tutoriais.sql
+!supabase/migrations/20261231003900_harpia_tutorial_access.sql
+!supabase/rollback/20261231003900_harpia_tutorial_access.sql
 !scripts/*.test.mjs
 !scripts/test-crm-http.mjs
 !supabase/functions/automation-event-worker/index.ts
