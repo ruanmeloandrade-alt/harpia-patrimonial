@@ -13,7 +13,7 @@ export function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
 
   if (auth.loading) return <FullPageState title="Validando link de recuperação" />;
-  if (auth.configurationReady && !auth.isAuthenticated && !auth.recoveryMode) {
+  if (auth.configurationReady && (!auth.isAuthenticated || !auth.recoveryMode || !auth.profile?.is_active)) {
     return (
       <FullPageState
         eyebrow="RECUPERAÇÃO DE SENHA"

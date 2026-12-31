@@ -8,6 +8,7 @@ type Props = PropsWithChildren<{
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   submitLabel: string;
   busy?: boolean;
+  disabled?: boolean;
   error?: string | null;
   message?: string | null;
   footerText: string;
@@ -15,7 +16,7 @@ type Props = PropsWithChildren<{
   footerLabel: string;
 }>;
 
-export function AuthCard({ eyebrow, title, description, onSubmit, submitLabel, busy, error, message, footerText, footerHref, footerLabel, children }: Props) {
+export function AuthCard({ eyebrow, title, description, onSubmit, submitLabel, busy, disabled, error, message, footerText, footerHref, footerLabel, children }: Props) {
   return (
     <main className="auth-page">
       <section className="auth-brand-panel">
@@ -34,9 +35,9 @@ export function AuthCard({ eyebrow, title, description, onSubmit, submitLabel, b
           <h2>{title}</h2>
           <p className="muted">{description}</p>
           <div className="form-stack">{children}</div>
-          {error ? <div className="alert alert-error">{error}</div> : null}
-          {message ? <div className="alert alert-success">{message}</div> : null}
-          <button className="button button-primary button-block" type="submit" disabled={busy}>{busy ? 'Aguarde...' : submitLabel}</button>
+          {error ? <div role="alert" className="alert alert-error">{error}</div> : null}
+          {message ? <div role="status" className="alert alert-success">{message}</div> : null}
+          <button className="button button-primary button-block" type="submit" disabled={busy || disabled}>{busy ? 'Aguarde...' : submitLabel}</button>
           <p className="auth-footer">{footerText} <AppLink href={footerHref==='/'?'https://harpiapatrimonial.com/':footerHref}>{footerLabel}</AppLink></p>
         </form>
       </section>

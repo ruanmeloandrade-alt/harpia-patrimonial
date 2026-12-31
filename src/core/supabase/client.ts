@@ -1,3 +1,4 @@
+import {recoveryIdentity} from '../auth/recovery';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
 
@@ -15,6 +16,17 @@ export const supabase = isSupabaseConfigured
       },
     })
   : null;
+
+// Subscribe before React mounts, including when the SDK finishes the redirect
+// during the first render. Never infer a recovery from the URL itself.
+let recoveryUser:string|null=null;
+supabase?.auth.onAuthStateChange((event,session)=>{
+  recoveryUser=recoveryIdentity(recoveryUser,event,session?.user.id);
+});
+export function hasRecoveryFor(id?:string) {
+  return !!id && id===recoveryUser;
+}
+export function finishRecovery() { recoveryUser=null; }
 
 export function requireSupabase() {
   if (!supabase) {

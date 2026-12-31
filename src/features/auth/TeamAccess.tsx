@@ -1,4 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useRecoveryWait} from './useRecoveryWait';
+import {recoveryRequested,waitLabel} from '../../core/auth/recovery';
 import {useAuth} from '../../core/auth/AuthProvider';
 import {AppLink,useAppRouter} from '../../core/router/router';
 import {loginDestination} from '../../core/auth/clientAccess';
@@ -17,8 +19,8 @@ export function TeamAccess({recovery=false}:{recovery?:boolean}){
  const mode=params.get('mode');
  const isRecovery=recovery||mode==='recovery'||auth.recoveryMode;
  const isForgot=!isRecovery&&mode==='forgot';
- const recoveryReady=auth.loading?null:auth.isAuthenticated&&auth.recoveryMode;
- const invalidLink='O link de recuperação está inválido ou expirou.';
+ const recoveryReady=auth.loading || (auth.isAuthenticated && auth.recoveryMode && !auth.profile) ? null : auth.isAuthenticated && auth.recoveryMode && !!auth.profile?.is_active;
+ const invalidLink='Este link expirou ou já foi usado. Abra somente o e-mail mais recente.';
  const next=params.get('next')||'';
  const destination=loginDestination(auth.profile,next,internalPath);
  const [email,setEmail]=useState('');
@@ -29,6 +31,7 @@ export function TeamAccess({recovery=false}:{recovery?:boolean}){
  const [slowLogin,setSlowLogin]=useState(false);
  const [recoverySent,setRecoverySent]=useState(false);
  const busy=useRef(false);
+ const wait=useRecoveryWait(isForgot,loading);
  const clearForm=()=>{setEmail('');setPassword('');setConfirmPassword('');setError('');setRecoverySent(false)};
  function returnToLogin(){clearForm();navigate('/auth',{replace:true})}
  useEffect(()=>{
@@ -41,7 +44,7 @@ export function TeamAccess({recovery=false}:{recovery?:boolean}){
  },[auth.loading,auth.isAuthenticated,isRecovery,isForgot,destination,navigate,loading]);
  useEffect(()=>{clearForm()},[mode]);
  async function submit(e:FormEvent<HTMLFormElement>){
-  e.preventDefault();if(busy.current||auth.loading)return;
+  e.preventDefault();if(busy.current||auth.loading||wait>0)return;
   if(isRecovery&&(!recoveryReady||password!==confirmPassword)){setError(!recoveryReady?invalidLink:'As senhas não coincidem.');return}
   busy.current=true;setLoading(true);setSlowLogin(false);setError('');
   try{
@@ -65,7 +68,7 @@ export function TeamAccess({recovery=false}:{recovery?:boolean}){
         </div>
       ) : recoverySent && isForgot ? (
         <div className="mt-5 space-y-4 text-sm">
-          <p role="status">Se o e-mail estiver cadastrado, você receberá o link. Confira também a pasta de spam.</p>
+          <p role="status">{recoveryRequested}</p>
           <button type="button" className={accessLinkClass} onClick={returnToLogin}>Voltar ao login</button>
         </div>
       ) : (
@@ -81,9 +84,10 @@ export function TeamAccess({recovery=false}:{recovery?:boolean}){
             <PasswordInput id="access-password-confirmation" autoComplete="new-password" required minLength={8} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className={accessInputClass} />
           </AccessField>}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {isForgot && wait>0 && !error && <p className="text-sm" role="status">Confira seu último e-mail e o spam. Aguarde antes de solicitar outro link.</p>}
           {slowLogin && !error && <p role="status" className="text-sm text-muted-foreground">O acesso está demorando. Aguarde a resposta.</p>}
-          <Button type="submit" disabled={loading||auth.loading} className="h-10 w-full">
-            {loading ? "Aguarde…" : isRecovery ? "Salvar nova senha" : isForgot ? "Enviar link" : "Entrar"}
+          <Button type="submit" disabled={loading||auth.loading||wait>0} className="h-10 w-full">
+            {loading ? "Aguarde…" : wait>0 ? waitLabel(wait) : isRecovery ? "Salvar nova senha" : isForgot ? "Enviar link" : "Entrar"}
           </Button>
           {!isRecovery&&!isForgot&&<div className="flex justify-between gap-3 text-xs"><AppLink className={accessLinkClass} href="/auth?mode=forgot">Esqueci minha senha</AppLink><a className={accessLinkClass} href="https://harpiapatrimonial.com/">Voltar ao site</a></div>}
           {!isRecovery&&!isForgot&&!auth.isAuthenticated&&<div className="flex flex-wrap justify-between gap-3 text-xs">

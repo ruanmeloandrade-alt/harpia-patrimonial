@@ -2,7 +2,8 @@ import {registrationOptions, registrationResult} from './clientSignup';
 import {activeAccess} from './clientAccess';
 import { createContext, useRef, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from '../supabase/client';
+import { recoveryRequests } from './recovery';
+import { isSupabaseConfigured, supabase, hasRecoveryFor, finishRecovery } from '../supabase/client';
 import type { AuthContextValue, AuthResult, SignInInput, SignUpClientInput, UserProfile } from './types';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (error) throw error;
         if (!active) return;
         await adoptSession(data.session);
+        if (active) setRecoveryMode(hasRecoveryFor(data.session?.user.id));
       } catch (error) {
         console.error('[auth] bootstrap failed', error);
         if (active) {
@@ -82,7 +84,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     bootstrap();
 
     const { data: listener } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, nextSession) => {
-      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true);
+      setRecoveryMode(event === 'PASSWORD_RECOVERY' || hasRecoveryFor(nextSession?.user.id));
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       queueMicrotask(() => {
@@ -139,29 +141,33 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const requestPasswordReset = useCallback(async (email: string): Promise<AuthResult> => {
     if (!supabase) return { ok: false, message: 'Backend ainda não conectado.' };
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: `${window.location.origin}/nova-senha`,
-      });
-      if (error) throw error;
-      return { ok: true, message: 'Enviamos as instruções de recuperação para o seu e-mail.' };
-    } catch (error) {
-      return { ok: false, message: normalizeError(error) };
-    }
+    const client=supabase;
+    return recoveryRequests.request(email, window.location.origin, (address, options) =>
+      client.auth.resetPasswordForEmail(address,options));
   }, []);
 
   const updatePassword = useCallback(async (password: string): Promise<AuthResult> => {
     if (!supabase) return { ok: false, message: 'Backend ainda não conectado.' };
     if (password.length < 8) return { ok: false, message: 'A nova senha precisa ter pelo menos 8 caracteres.' };
     try {
+      if (!recoveryMode || !hasRecoveryFor(user?.id)) return {ok:false,message:'Abra o link mais recente de recuperação.'};
+      const {data, error: identityError} = await supabase.auth.getUser();
+      if (identityError || !data.user || data.user.id!==user?.id || !hasRecoveryFor(data.user.id)) {
+        return {ok:false,message:'A sessão de recuperação expirou. Solicite outro link.'};
+      }
       const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
+      if (error) {
+        const message=error.code==='same_password'?'Use uma senha diferente da anterior.':
+          error.code==='weak_password'?'Escolha uma senha mais forte.':'Não foi possível salvar a nova senha. Confira a conexão e a validade do link.';
+        return {ok:false,message};
+      }
+      finishRecovery();
       setRecoveryMode(false);
       return { ok: true, message: 'Senha atualizada com sucesso.' };
     } catch (error) {
       return { ok: false, message: normalizeError(error) };
     }
-  }, []);
+  }, [recoveryMode,user?.id]);
 
   const value = useMemo<AuthContextValue>(() => ({
     configurationReady: isSupabaseConfigured,
