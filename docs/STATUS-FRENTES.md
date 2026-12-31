@@ -404,3 +404,7 @@ Briefing original de 02/12 lido na íntegra. O pedido posterior de 11/12 prevale
 ## Cadastro e vínculo do atendimento em 30/12/2026
 
 [Publicação e verificação do cadastro](./CADASTRO-CLIENTE-30-12.md) na revisão `e67517373`. Serviço CRM com deploy SUCCESS e origem fixada. Funções do portal e de conversão pública ativas, migração aplicada sem inclusão retroativa de clientes. O teste do PostgreSQL isolado, a reversão, os 83 testes Node e a validação HTTP da imagem passaram. **NÃO VERIFICADO** o ciclo de uma conta nova com entrega de e-mail e login reais em produção.
+
+## Acesso e recuperação em 30/12/2026
+
+[Incidente e validação](./ACESSO-RECUPERACAO-30-12.md). Revisão `75c4f9559` publicada com 88 testes Node, ensaio isolado de permissões e teste HTTP concluídos. Dois internos ativos, três clientes preservados. Pendente a configuração de retorno no painel Auth. **NÃO VERIFICADO** o ciclo de recuperação real.

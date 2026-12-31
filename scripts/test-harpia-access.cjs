@@ -4,8 +4,8 @@ const {readFileSync}=require('node:fs');
 const assert=require('node:assert/strict');
 const read=p=>readFileSync(p,'utf8');
 const auth=read('supabase/schema/core_auth.sql');
-const migration=read('supabase/migrations/20261231003900_harpia_tutorial_access.sql');
-const rollback=read('supabase/rollback/20261231003900_harpia_tutorial_access.sql');
+const migration=read('supabase/migrations/20261231004207_harpia_tutorial_access.sql');
+const rollback=read('supabase/rollback/20261231004207_harpia_tutorial_access.sql');
 const makeUser=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 
 async function run(){
